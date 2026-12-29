@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<!-- Phone page for the weekly healthy bowl: shopping list, today's cooking steps with timers, and the week pattern. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Bowl guide</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --text: #16200f;
+  --muted: #4a5443;
+  --line: #6d7766;
+  --green: #2c681d;
+  --on-green: #ffffff;
+  --yolk: #f5b800;
+  --on-yolk: #1d1600;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11140f;
+    --text: #f1f4ec;
+    --muted: #c3ccbb;
+    --line: #7f8a76;
+    --green: #93d474;
+    --on-green: #0d1a06;
+    --yolk: #ffcb3d;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 18px/1.45 system-ui, sans-serif;
+  overflow-wrap: break-word;
+}
+main { max-width: 36rem; margin: 0 auto; padding: 0 16px; }
+h1 { font-size: 1.6rem; color: var(--green); margin: 16px 0 8px; }
+h2 { font-size: 1.3rem; margin: 28px 0 8px; border-bottom: 3px solid var(--yolk); padding-bottom: 4px; }
+h3 { font-size: 1.1rem; margin: 0; }
+a { color: var(--green); display: inline-block; padding: 9px 0; min-height: 44px; }
+button {
+  font: inherit;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 14px;
+  border: 2px solid var(--green);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+}
+button[aria-pressed="true"] { background: var(--green); color: var(--on-green); font-weight: 700; }
+:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 6px var(--yolk); }
+ul { list-style: none; margin: 0; padding: 0; }
+.tick { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 8px 0; }
+.tick input { width: 28px; height: 28px; margin: 0; flex: none; accent-color: var(--green); }
+.tick input:checked + span { color: var(--muted); text-decoration: line-through; }
+.item { border-bottom: 1px solid var(--line); padding: 8px 0; }
+.item .tick span { font-weight: 700; }
+.item p, .item a { margin: 0 0 0 40px; }
+.timer-button { margin: 0 0 8px 40px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+.row button { flex: 1; }
+table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+th, td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+.box { border: 3px solid var(--yolk); border-radius: 8px; padding: 0 12px 4px; margin-top: 24px; }
+.warning { background: var(--yolk); color: var(--on-yolk); padding: 10px 12px; border-radius: 8px; }
+#week-list button { width: 100%; margin-bottom: 8px; text-align: left; }
+#save-warning { position: sticky; top: 8px; z-index: 1; }
+.notes li { list-style: disc; margin: 0 0 8px 20px; }
+#bottom {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg);
+  border-top: 2px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+#timer-bar { max-width: 36rem; margin: 0 auto; max-height: 40vh; overflow-y: auto; }
+.timer { display: flex; gap: 8px; align-items: center; padding: 6px 16px; border-bottom: 1px solid var(--line); }
+.timer .name { flex: 1; }
+.timer .time { font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.timer.done { background: var(--yolk); color: var(--on-yolk); font-weight: 700; }
+.timer.done button { background: var(--on-yolk); color: var(--yolk); border-color: var(--on-yolk); }
+nav { max-width: 36rem; margin: 0 auto; display: flex; gap: 8px; padding: 8px 16px; }
+nav button { flex: 1; }
+#alert { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<main>
+  <p id="save-warning" class="warning" role="status" hidden>Saving is not working. Ticks will not be remembered.</p>
+
+  <section id="tab-cook">
+    <h1 id="today"></h1>
+    <p>Cook once in the morning, eat one bowl now and refrigerate the other.</p>
+    <div class="row" role="group" aria-label="Today's protein">
+      <button type="button" id="type-chicken">Chicken</button>
+      <button type="button" id="type-egg">Egg</button>
+    </div>
+    <h2>Ingredients for the day</h2>
+    <table>
+      <thead><tr><th scope="col">Ingredient</th><th scope="col">Total</th><th scope="col">Per meal</th></tr></thead>
+      <tbody id="ingredients"></tbody>
+    </table>
+    <div id="steps"></div>
+    <div class="box">
+      <h2>Tonight</h2>
+      <p id="tonight"></p>
+    </div>
+  </section>
+
+  <section id="tab-shop" hidden>
+    <h1>Shopping list (Safeway)</h1>
+    <p>Prices are Safeway web listings. Set your store in the app to check price and stock.</p>
+    <p><strong id="progress" role="status"></strong></p>
+    <ul id="shop-list"></ul>
+    <p>Leftover rice, lentils, eggs and walnuts carry into the next week.</p>
+    <h2>When you get home</h2>
+    <p>Raw chicken should be used or frozen within 1-2 days.</p>
+    <ul id="home-list"></ul>
+    <p><button type="button" id="new-week">Start new week</button></p>
+    <div id="confirm" class="box" hidden>
+      <p>Clear the shopping and at-home ticks?</p>
+      <p class="row">
+        <button type="button" id="confirm-yes">Yes, clear</button>
+        <button type="button" id="confirm-no">Cancel</button>
+      </p>
+    </div>
+  </section>
+
+  <section id="tab-week" hidden>
+    <h1>Week</h1>
+    <p>Tap a day to swap chicken and egg.</p>
+    <p id="week-warning" class="warning" role="status" hidden>This is not 5 chicken days and 2 egg days. The shopping list assumes 5 and 2.</p>
+    <ul id="week-list"></ul>
+    <h2>Each bowl</h2>
+    <p>Eat two bowls a day, 14 a week: 10 with chicken and 4 with eggs.</p>
+    <table>
+      <thead><tr><th scope="col">Part</th><th scope="col">Per bowl</th></tr></thead>
+      <tbody>
+        <tr><td>Brown rice and lentil mix, cooked</td><td>1 cup</td></tr>
+        <tr><td>Protein</td><td>4 oz chicken breast (raw weight) or 2 eggs</td></tr>
+        <tr><td>Frozen broccoli</td><td>2 cups</td></tr>
+        <tr><td>Olive oil (you already have it)</td><td>1 tsp</td></tr>
+      </tbody>
+    </table>
+    <p>Also have 1 piece of fruit and a small handful of walnuts each day.</p>
+    <h2>Storage and safety</h2>
+    <ul class="notes">
+      <li>Refrigerate cooked food in shallow containers within 1 hour.</li>
+      <li>Eat the rice mix and chicken within 3 days. Hard-boiled eggs keep up to a week.</li>
+      <li>Wash hands, knives and boards after touching raw chicken.</li>
+      <li>Pick plain broccoli and unsalted walnuts, with no sauces or seasoning.</li>
+      <li>This plan is not medical advice.</li>
+      <li>If you have kidney disease or gout, check the protein and lentils with your doctor first.</li>
+      <li>If you are hungry or losing weight without trying, add more food.</li>
+    </ul>
+  </section>
+</main>
+
+<div id="alert" role="alert"></div>
+
+<div id="bottom">
+  <div id="timer-bar"></div>
+  <nav aria-label="Sections">
+    <button type="button" id="show-cook" aria-pressed="true">Cook</button>
+    <button type="button" id="show-shop" aria-pressed="false">Shop</button>
+    <button type="button" id="show-week" aria-pressed="false">Week</button>
+  </nav>
+</div>
+
+<script src="logic.js"></script>
+<script>
+const SHOP_ITEMS = [
+  { id: 'rice', name: 'Brown rice', product: 'Signature SELECT Whole Grain Long Grain Brown Rice, 32 oz', detail: 'Buy 1 bag. Listed at $2.99.', url: 'https://www.safeway.com/shop/product-details.960005345.html' },
+  { id: 'lentils', name: 'Lentils', product: 'Signature SELECT Beans Lentil Dry, 16 oz', detail: 'Buy 1 bag. Listed at $2.49.', url: 'https://www.safeway.com/shop/product-details.960319840.html' },
+  { id: 'chicken', name: 'Chicken breast', product: 'Signature Farms Boneless Skinless Chicken Breasts Value Pack, fresh', detail: 'Buy about 2.5 lb. The price varies with weight and sales. Packs are often 3.5 to 5 lb: freeze any extra in 8 oz bags for next week.', url: 'https://www.safeway.com/shop/product-details.960031028.html' },
+  { id: 'eggs', name: 'Eggs', product: 'Lucerne Farms Eggs Cage Free Large, 18 count', detail: 'Buy 1 carton and use 8 eggs. Listed at $5.99.', url: 'https://www.safeway.com/shop/product-details.960304348.html' },
+  { id: 'broccoli', name: 'Broccoli', product: 'Signature SELECT Petite Broccoli Florets Family Size, 32 oz', detail: 'Buy 3 bags. Price not listed.', url: 'https://www.safeway.com/shop/product-details.971237638.html' },
+  { id: 'walnuts', name: 'Walnuts', product: 'Signature SELECT Walnut Halves & Pieces, Unsalted, 16 oz', detail: 'Buy 1 bag. Price not listed.' },
+  { id: 'fruit', name: 'Fruit', product: 'Bananas or apples', detail: 'Buy 7. The price varies.' }
+];
+
+const HOME_ITEMS = [
+  { id: 'split', text: 'Split the chicken into 8 oz bags. You need five this week.' },
+  { id: 'fridge', text: 'If you cook chicken tomorrow, keep one bag in the fridge.' },
+  { id: 'freeze', text: 'Freeze the other bags.' }
+];
+
+const TIMERS = {
+  rice: { name: 'Rice', minutes: 45 },
+  extraRice: { name: 'Extra rice', minutes: 10 },
+  chickenCook: { name: 'Chicken cook', minutes: 10, hint: ' once at pressure' },
+  chickenWait: { name: 'Chicken wait', minutes: 5 },
+  chickenRest: { name: 'Chicken rest', minutes: 5 },
+  eggCook: { name: 'Egg cook', minutes: 5, hint: ' once at pressure' },
+  eggWait: { name: 'Egg wait', minutes: 5 },
+  eggCool: { name: 'Egg cool', minutes: 5 },
+  broccoli1: { name: 'Broccoli, meal 1', minutes: 2 },
+  reheat: { name: 'Reheat, meal 2', minutes: 2 },
+  broccoli2: { name: 'Broccoli, meal 2', minutes: 2 }
+};
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+let shopTicks = loadTicks('bowl.shop');
+let homeTicks = loadTicks('bowl.home');
+let week = loadWeek();
+let cook = loadCook();
+let timers = loadTimers();
+let audio = null;
+let wakeLock = null;
+let wakeLockPending = false;
+
+function byId(id) {
+  return document.getElementById(id);
+}
+
+function isObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function load(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key));
+  } catch (error) {
+    return null;
+  }
+}
+
+function save(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    byId('save-warning').hidden = false;
+  }
+}
+
+function loadTicks(key) {
+  const saved = load(key);
+  return isObject(saved) ? saved : {};
+}
+
+function loadWeek() {
+  const saved = load('bowl.week');
+  if (Array.isArray(saved) && saved.length === 7 && saved.every(type => type === 'chicken' || type === 'egg')) {
+    return saved;
+  }
+  return DEFAULT_WEEK.slice();
+}
+
+function loadCook() {
+  let saved = load('bowl.cook');
+  if (!isObject(saved) || !isObject(saved.ticks)) saved = null;
+  if (saved && saved.type !== 'chicken' && saved.type !== 'egg') saved.type = null;
+  return cookStateForDay(saved, dateKey(new Date()));
+}
+
+function loadTimers() {
+  const saved = load('bowl.timers');
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(timer => isObject(timer) && Object.hasOwn(TIMERS, timer.id) && Number.isFinite(timer.end));
+}
+
+function todayType() {
+  return cook.type || dayType(week, new Date());
+}
+
+function tickHtml(id, text, checked) {
+  return '<label class="tick"><input type="checkbox" data-id="' + id + '"' + (checked ? ' checked' : '') + '><span>' + text + '</span></label>';
+}
+
+function timerButtonHtml(id) {
+  if (!id) return '';
+  const timer = TIMERS[id];
+  return '<button type="button" class="timer-button" data-timer="' + id + '">Start ' + timer.minutes + ' min timer' + (timer.hint || '') + '</button>';
+}
+
+function ingredientRows(type) {
+  const protein = type === 'egg' ? ['Eggs', '4', '2'] : ['Chicken breast, raw', '8 oz (½ lb)', '4 oz'];
+  return [
+    ['Brown rice, dry', '½ cup', '¼ cup'],
+    ['Lentils, dry', '¼ cup', '2 tbsp'],
+    ['Water for the rice cooker', '1½ cups', ''],
+    protein,
+    ['Water for the pressure cooker', '1 cup', ''],
+    ['Frozen broccoli', '4 cups', '2 cups'],
+    ['Water for the microwave', '2 tbsp', '1 tbsp'],
+    ['Olive oil', '2 tsp', '1 tsp'],
+    ['Walnuts', '¼ cup (about 1 oz)', '2 tbsp'],
+    ['Fruit', '1 piece', '½ piece']
+  ];
+}
+
+function proteinStep(type) {
+  if (type === 'egg') {
+    return {
+      title: 'Step 2: cook the eggs while the rice runs',
+      lines: [
+        ['e2-1', 'Roll some foil into a ring.'],
+        ['e2-2', 'Set it in the pot with 1 cup water, or the cooker’s stated minimum if higher, and rest 4 eggs on it.'],
+        ['e2-3', 'Lock the lid, set the valve to sealing, and cook on high pressure for 5 minutes.', 'eggCook'],
+        ['e2-4', 'Wait 5 minutes, then release.', 'eggWait'],
+        ['e2-5', 'Cool in cold water for 5 minutes.', 'eggCool']
+      ]
+    };
+  }
+  return {
+    title: 'Step 2: cook the chicken while the rice runs (about 25 minutes)',
+    lines: [
+      ['c2-1', 'Pour 1 cup water into the pressure cooker, or its stated minimum if higher.'],
+      ['c2-2', 'Lay the 8 oz chicken straight in the water.'],
+      ['c2-3', 'Lock the lid, set the valve to sealing, and cook on high pressure for 10 minutes.', 'chickenCook'],
+      ['c2-4', 'Wait 5 minutes, then release the remaining pressure.', 'chickenWait'],
+      ['c2-5', 'Check that the thickest part reaches 165°F. If not, cook it longer.'],
+      ['c2-6', 'Rest 5 minutes, slice, and split into two 4 oz raw-weight halves.', 'chickenRest']
+    ]
+  };
+}
+
+function stepsFor(type) {
+  const egg = type === 'egg';
+  const addProtein = egg
+    ? ['e4-3', 'Add 1 portion of rice mix and 2 peeled eggs.']
+    : ['c4-3', 'Add 1 portion of rice mix and 1 portion of chicken.'];
+  const packLines = egg
+    ? [
+      ['e5-1', 'Put the other rice portion in a covered container.'],
+      ['e5-2', 'Refrigerate it and the other 2 unpeeled eggs within 1 hour.']
+    ]
+    : [
+      ['c5-1', 'Put the other rice and chicken portions in a covered container.'],
+      ['c5-2', 'Refrigerate within 1 hour.']
+    ];
+  const mealTwoLines = [
+    egg
+      ? ['e6-1', 'Microwave the rice only until steaming hot, about 2 minutes.', 'reheat']
+      : ['c6-1', 'Microwave the rice and chicken until steaming hot, about 2 minutes.', 'reheat'],
+    ['s6-2', 'Cook 2 more cups broccoli with 1 tbsp water, as in Step 4.', 'broccoli2']
+  ];
+  if (egg) mealTwoLines.push(['e6-peel', 'Peel the 2 eggs and add them. Never microwave eggs in the shell.']);
+  mealTwoLines.push(['s6-3', 'Combine, drizzle 1 tsp olive oil, and have 2 tbsp walnuts and the rest of the fruit.']);
+
+  return [
+    {
+      title: 'Step 1: start the rice and lentils (about 45–60 minutes)',
+      lines: [
+        ['s1-1', 'Spread ¼ cup lentils on a plate and pick out any stones.'],
+        ['s1-2', 'Put the lentils and ½ cup brown rice in the rice cooker pot. Cover with water, swirl, and tip the water out slowly, holding the grains back with your hand. Repeat once.'],
+        ['s1-3', 'Add 1½ cups fresh water and put the pot in the rice cooker.'],
+        ['s1-4', 'Start the brown rice setting. Check your manual if this is below the cooker’s minimum amount.', 'rice']
+      ]
+    },
+    proteinStep(type),
+    {
+      title: 'Step 3: finish the rice',
+      lines: [
+        ['s3-1', 'If it is still firm, add ¼ cup water and cook 10 more minutes.', 'extraRice'],
+        ['s3-2', 'Fluff and split in half, about 1 cup per meal.']
+      ]
+    },
+    {
+      title: 'Step 4: meal 1',
+      lines: [
+        ['s4-1', 'Put 2 cups frozen broccoli and 1 tbsp water in a microwave-safe bowl.'],
+        ['s4-2', 'Cover loosely and heat 2–3 minutes, stirring once.', 'broccoli1'],
+        addProtein,
+        ['s4-4', 'Drizzle 1 tsp olive oil over it.'],
+        ['s4-5', 'Have 2 tbsp walnuts and half the fruit.']
+      ]
+    },
+    { title: 'Step 5: pack meal 2', lines: packLines },
+    { title: 'Step 6: meal 2', lines: mealTwoLines }
+  ];
+}
+
+function renderCook() {
+  const now = new Date();
+  const type = todayType();
+  byId('today').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  byId('type-chicken').setAttribute('aria-pressed', type === 'chicken');
+  byId('type-egg').setAttribute('aria-pressed', type === 'egg');
+
+  let rows = '';
+  for (const row of ingredientRows(type)) {
+    rows += '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + row[2] + '</td></tr>';
+  }
+  byId('ingredients').innerHTML = rows;
+
+  let steps = '';
+  for (const step of stepsFor(type)) {
+    steps += '<h2>' + step.title + '</h2><ul>';
+    for (const line of step.lines) {
+      const id = line[0];
+      steps += '<li>' + tickHtml(id, line[1], cook.ticks[id]) + timerButtonHtml(line[2]) + '</li>';
+    }
+    steps += '</ul>';
+  }
+  byId('steps').innerHTML = steps;
+
+  byId('tonight').textContent = dayType(week, nextDay(now)) === 'chicken'
+    ? 'Tomorrow is a chicken day. Move one 8 oz bag of frozen chicken to the fridge to thaw (if it is frozen).'
+    : 'Tomorrow is an egg day, nothing to thaw.';
+}
+
+function renderShop() {
+  let items = '';
+  for (const item of SHOP_ITEMS) {
+    items += '<li class="item">' + tickHtml(item.id, item.name, shopTicks[item.id]);
+    if (item.url) {
+      items += '<a href="' + item.url + '" target="_blank" rel="noopener">' + item.product + '</a>';
+    } else {
+      items += '<p>' + item.product + '</p>';
+    }
+    items += '<p>' + item.detail + '</p></li>';
+  }
+  byId('shop-list').innerHTML = items;
+
+  let home = '';
+  for (const item of HOME_ITEMS) {
+    home += '<li>' + tickHtml(item.id, item.text, homeTicks[item.id]) + '</li>';
+  }
+  byId('home-list').innerHTML = home;
+  showProgress();
+}
+
+function showProgress() {
+  const count = SHOP_ITEMS.filter(item => shopTicks[item.id]).length;
+  byId('progress').textContent = count + ' of ' + SHOP_ITEMS.length + ' in cart';
+}
+
+function buildWeek() {
+  for (let day = 0; day < 7; day += 1) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.addEventListener('click', () => swapDay(day));
+    item.appendChild(button);
+    byId('week-list').appendChild(item);
+  }
+}
+
+function renderWeek() {
+  const buttons = byId('week-list').querySelectorAll('button');
+  const today = new Date().getDay();
+  for (let day = 0; day < 7; day += 1) {
+    const label = week[day] === 'egg' ? 'Egg' : 'Chicken';
+    buttons[day].textContent = DAY_NAMES[day] + (day === today ? ' (today)' : '') + ': ' + label;
+  }
+  byId('week-warning').hidden = isBalanced(week);
+}
+
+function swapDay(day) {
+  week[day] = week[day] === 'egg' ? 'chicken' : 'egg';
+  save('bowl.week', week);
+  if (day === new Date().getDay()) {
+    cook.type = null;
+    save('bowl.cook', cook);
+  }
+  renderWeek();
+  renderCook();
+}
+
+function checkDay() {
+  const today = dateKey(new Date());
+  if (cook.date === today) return false;
+  cook = cookStateForDay(cook, today);
+  save('bowl.cook', cook);
+  renderCook();
+  renderWeek();
+  return true;
+}
+
+function setType(type) {
+  checkDay();
+  cook.type = type;
+  save('bowl.cook', cook);
+  renderCook();
+}
+
+function showTab(name) {
+  for (const tab of ['cook', 'shop', 'week']) {
+    byId('tab-' + tab).hidden = tab !== name;
+    byId('show-' + tab).setAttribute('aria-pressed', tab === name);
+  }
+  window.scrollTo(0, 0);
+}
+
+function closeConfirm() {
+  byId('confirm').hidden = true;
+  byId('new-week').focus();
+}
+
+function startNewWeek() {
+  shopTicks = {};
+  homeTicks = {};
+  save('bowl.shop', shopTicks);
+  save('bowl.home', homeTicks);
+  renderShop();
+  closeConfirm();
+}
+
+function unlockAudio() {
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state !== 'running') audio.resume().catch(() => {});
+  } catch (error) {
+    audio = null;
+  }
+}
+
+function beep() {
+  if (!audio || audio.state !== 'running') return;
+  const tone = audio.createOscillator();
+  tone.frequency.value = 880;
+  tone.connect(audio.destination);
+  tone.start();
+  tone.stop(audio.currentTime + 0.8);
+}
+
+function timerRunning() {
+  return timers.some(timer => timer.end > Date.now());
+}
+
+async function updateWakeLock() {
+  if (!navigator.wakeLock || wakeLockPending) return;
+  wakeLockPending = true;
+  try {
+    if (timerRunning() && !wakeLock && document.visibilityState === 'visible') {
+      wakeLock = await navigator.wakeLock.request('screen');
+      wakeLock.addEventListener('release', () => { wakeLock = null; });
+    }
+    if (!timerRunning() && wakeLock) {
+      await wakeLock.release();
+      wakeLock = null;
+    }
+  } catch (error) {
+    wakeLock = null;
+  }
+  wakeLockPending = false;
+}
+
+function addTimerRow(id) {
+  const row = document.createElement('div');
+  row.className = 'timer';
+  row.id = 'timer-' + id;
+  row.innerHTML = '<span class="name"></span><span class="time"></span><button type="button"></button>';
+  row.querySelector('button').addEventListener('click', () => removeTimer(id));
+  byId('timer-bar').appendChild(row);
+}
+
+function updateTimers() {
+  const finished = [];
+  for (const timer of timers) {
+    if (!byId('timer-' + timer.id)) addTimerRow(timer.id);
+    const row = byId('timer-' + timer.id);
+    const name = TIMERS[timer.id].name;
+    const left = remainingSeconds(timer.end, Date.now());
+    const done = left === 0;
+    row.classList.toggle('done', done);
+    row.querySelector('.name').textContent = done ? name + ' is done' : name;
+    row.querySelector('.time').textContent = done ? '' : formatTime(left);
+    row.querySelector('button').textContent = done ? 'Dismiss' : 'Stop';
+    row.querySelector('button').setAttribute('aria-label', (done ? 'Dismiss ' : 'Stop ') + name);
+    if (done && !timer.announced) {
+      timer.announced = true;
+      finished.push(name + ' is done.');
+    }
+  }
+  if (finished.length > 0) {
+    save('bowl.timers', timers);
+    byId('alert').textContent = finished.join(' ');
+    beep();
+    updateWakeLock();
+  }
+}
+
+function startTimer(id) {
+  unlockAudio();
+  const end = Date.now() + TIMERS[id].minutes * 60000;
+  timers = timers.filter(timer => timer.id !== id);
+  timers.push({ id: id, end: end, announced: false });
+  save('bowl.timers', timers);
+  byId('alert').textContent = '';
+  updateTimers();
+  updateWakeLock();
+}
+
+function removeTimer(id) {
+  timers = timers.filter(timer => timer.id !== id);
+  save('bowl.timers', timers);
+  byId('timer-' + id).remove();
+  byId('alert').textContent = '';
+  updateWakeLock();
+  focusAfterRemove(id);
+}
+
+function focusAfterRemove(id) {
+  const next = byId('timer-bar').querySelector('button');
+  const start = document.querySelector('[data-timer="' + id + '"]');
+  if (next) {
+    next.focus();
+  } else if (start && !byId('tab-cook').hidden) {
+    start.focus({ preventScroll: true });
+  } else {
+    document.querySelector('nav [aria-pressed="true"]').focus();
+  }
+}
+
+function everySecond() {
+  checkDay();
+  updateTimers();
+}
+
+function makeRoomForBottom() {
+  const height = byId('bottom').offsetHeight + 24 + 'px';
+  document.body.style.paddingBottom = height;
+  document.documentElement.style.scrollPaddingBottom = height;
+}
+
+byId('steps').addEventListener('change', event => {
+  const id = event.target.dataset.id;
+  const checked = event.target.checked;
+  if (checkDay()) return;
+  cook.ticks[id] = checked;
+  save('bowl.cook', cook);
+});
+
+byId('steps').addEventListener('click', event => {
+  const button = event.target.closest('[data-timer]');
+  if (button) startTimer(button.dataset.timer);
+});
+
+byId('shop-list').addEventListener('change', event => {
+  shopTicks[event.target.dataset.id] = event.target.checked;
+  save('bowl.shop', shopTicks);
+  showProgress();
+});
+
+byId('home-list').addEventListener('change', event => {
+  homeTicks[event.target.dataset.id] = event.target.checked;
+  save('bowl.home', homeTicks);
+});
+
+byId('type-chicken').addEventListener('click', () => setType('chicken'));
+byId('type-egg').addEventListener('click', () => setType('egg'));
+byId('show-cook').addEventListener('click', () => showTab('cook'));
+byId('show-shop').addEventListener('click', () => showTab('shop'));
+byId('show-week').addEventListener('click', () => showTab('week'));
+byId('new-week').addEventListener('click', () => {
+  byId('confirm').hidden = false;
+  byId('confirm-no').focus();
+});
+byId('confirm-yes').addEventListener('click', startNewWeek);
+byId('confirm-no').addEventListener('click', closeConfirm);
+
+document.addEventListener('click', () => {
+  if (timers.length > 0) unlockAudio();
+});
+document.addEventListener('visibilitychange', () => {
+  everySecond();
+  updateWakeLock();
+});
+window.addEventListener('pageshow', everySecond);
+
+new ResizeObserver(makeRoomForBottom).observe(byId('bottom'));
+buildWeek();
+renderCook();
+renderShop();
+renderWeek();
+updateTimers();
+updateWakeLock();
+setInterval(everySecond, 1000);
+</script>
+</body>
+</html>

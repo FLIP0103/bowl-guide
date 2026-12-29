@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<!-- Runs the unit tests for logic.js and lists each pass or fail with a total. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bowl guide tests</title>
+</head>
+<body>
+<h1>logic.js tests</h1>
+<p id="total"></p>
+<ul id="results"></ul>
+<script src="logic.js"></script>
+<script>
+let passed = 0;
+let failed = 0;
+
+function check(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  if (ok) passed += 1;
+  else failed += 1;
+  const item = document.createElement('li');
+  item.textContent = (ok ? 'PASS ' : 'FAIL ') + name + (ok ? '' : ': got ' + JSON.stringify(actual) + ', expected ' + JSON.stringify(expected));
+  document.getElementById('results').appendChild(item);
+}
+
+check('U1 default week', DEFAULT_WEEK, ['egg', 'chicken', 'chicken', 'egg', 'chicken', 'chicken', 'chicken']);
+
+check('U2 default is balanced', isBalanced(DEFAULT_WEEK), true);
+check('U2 4 chicken 3 egg', isBalanced(['egg', 'egg', 'egg', 'chicken', 'chicken', 'chicken', 'chicken']), false);
+check('U2 6 chicken 1 egg', isBalanced(['egg', 'chicken', 'chicken', 'chicken', 'chicken', 'chicken', 'chicken']), false);
+
+const saved = { date: '2026-12-29', ticks: { 's1-1': true }, type: 'egg' };
+check('U3 same date keeps ticks', cookStateForDay(saved, '2026-12-29'), saved);
+check('U3 new date is fresh', cookStateForDay(saved, '2026-12-30'), { date: '2026-12-30', ticks: {}, type: null });
+check('U3 null saved is fresh', cookStateForDay(null, '2026-12-29'), { date: '2026-12-29', ticks: {}, type: null });
+
+check('U4 expired', remainingSeconds(1000, 5000), 0);
+check('U4 1 ms left', remainingSeconds(5001, 5000), 1);
+check('U4 90000 ms left', remainingSeconds(95000, 5000), 90);
+
+check('U5 0 seconds', formatTime(0), '0:00');
+check('U5 65 seconds', formatTime(65), '1:05');
+check('U5 2700 seconds', formatTime(2700), '45:00');
+
+check('U6 late evening, padded', dateKey(new Date(2027, 0, 5, 23, 30)), '2027-01-05');
+check('U6 two digit month and day', dateKey(new Date(2026, 11, 31, 23, 30)), '2026-12-31');
+
+check('U7 year end', dateKey(nextDay(new Date(2026, 11, 31, 23, 30))), '2027-01-01');
+check('U7 February end', dateKey(nextDay(new Date(2027, 1, 28, 23, 30))), '2027-03-01');
+check('U7 into spring change', dateKey(nextDay(new Date(2027, 2, 13, 23, 30))), '2027-03-14');
+check('U7 out of spring change', dateKey(nextDay(new Date(2027, 2, 14, 0, 30))), '2027-03-15');
+check('U7 into autumn change', dateKey(nextDay(new Date(2027, 10, 6, 23, 30))), '2027-11-07');
+check('U7 out of autumn change', dateKey(nextDay(new Date(2027, 10, 7, 0, 30))), '2027-11-08');
+
+document.getElementById('total').textContent = passed + ' passed, ' + failed + ' failed';
+</script>
+</body>
+</html>
