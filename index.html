@@ -1,171 +1,278 @@
 <!DOCTYPE html>
-<!-- Phone page for the weekly healthy bowl: shopping list, today's cooking steps with timers, and the week pattern. -->
+<!-- Phone page for the weekly healthy bowl: today's cooking steps with drawings and timers, the shopping list, and the week pattern. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#11140f" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Bowl guide">
 <title>Bowl guide</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
+@font-face { font-family: Schibsted; src: url(fonts/schibsted.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
 :root {
-  --bg: #ffffff;
-  --text: #16200f;
-  --muted: #4a5443;
-  --line: #6d7766;
-  --green: #2c681d;
-  --on-green: #ffffff;
-  --yolk: #f5b800;
-  --on-yolk: #1d1600;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #11140f;
-    --text: #f1f4ec;
-    --muted: #c3ccbb;
-    --line: #7f8a76;
-    --green: #93d474;
-    --on-green: #0d1a06;
-    --yolk: #ffcb3d;
-  }
+  --ink: #17181a;
+  --muted: #5e6166;
+  --hair: #e4e5e7;
+  --warning: #ffe08a;
+  --side: max(24px, env(safe-area-inset-left), env(safe-area-inset-right));
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 18px/1.45 system-ui, sans-serif;
+  background: #fff;
+  color: var(--ink);
+  font: 18px/1.4 Schibsted, system-ui, sans-serif;
   overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  text-wrap: pretty;
 }
-main { max-width: 36rem; margin: 0 auto; padding: 0 16px; }
-h1 { font-size: 1.6rem; color: var(--green); margin: 16px 0 8px; }
-h2 { font-size: 1.3rem; margin: 28px 0 8px; border-bottom: 3px solid var(--yolk); padding-bottom: 4px; }
-details { margin-top: 16px; }
-summary { font-size: 1.2rem; line-height: 1.3; min-height: 44px; cursor: pointer; }
-summary h2 { display: inline-block; width: calc(100% - 1.3em); vertical-align: top; margin: 0; font-size: 1em; }
-a { color: var(--green); display: inline-block; padding: 9px 0; min-height: 44px; }
+main { max-width: 430px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 8px) var(--side) 0; }
+#top-cover { position: fixed; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: #fff; z-index: 2; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-weight: 750; letter-spacing: -0.022em; line-height: 1.15; }
+h1 { font-size: 32px; }
+h2 { font-size: 30px; }
+h3 { font-size: 18px; margin: 20px 0 4px; }
+ul { list-style: none; margin: 0; padding: 0; }
+.small { font-size: 14px; color: var(--muted); }
+.section-title { margin: 40px 0 8px; }
 button {
   font: inherit;
+  color: inherit;
   min-height: 44px;
   min-width: 44px;
-  padding: 8px 14px;
-  border: 2px solid var(--green);
-  border-radius: 8px;
-  background: var(--bg);
-  color: var(--text);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
-button[aria-pressed="true"] { background: var(--green); color: var(--on-green); font-weight: 700; }
-:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; box-shadow: 0 0 0 6px var(--yolk); }
-ul { list-style: none; margin: 0; padding: 0; }
-.tick { display: flex; gap: 12px; align-items: flex-start; min-height: 44px; padding: 8px 0; }
-.tick input { width: 28px; height: 28px; margin: 0; flex: none; accent-color: var(--green); }
-.tick input:checked + span { color: var(--muted); text-decoration: line-through; }
-.item { border-bottom: 1px solid var(--line); padding: 8px 0; }
-.item .tick span { font-weight: 700; }
-.item p, .item a { margin: 0 0 0 40px; }
-.item .product { padding: 9px 0; min-height: 44px; }
-.timer-button { margin: 0 0 8px 40px; }
-.row { display: flex; flex-wrap: wrap; gap: 8px; }
-.row button { flex: 1; }
-table { width: 100%; border-collapse: collapse; margin-top: 8px; }
-th, td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
-#tab-cook th + th, #tab-cook td + td { white-space: nowrap; }
-#tab-cook td span { white-space: normal; }
-.box { border: 3px solid var(--yolk); border-radius: 8px; padding: 0 12px 4px; margin-top: 24px; }
-.warning { background: var(--yolk); color: var(--on-yolk); padding: 10px 12px; border-radius: 8px; }
-#week-list button { width: 100%; margin-bottom: 8px; text-align: left; }
-#save-warning { position: sticky; top: 8px; z-index: 1; }
-.notes li { list-style: disc; margin: 0 0 8px 20px; }
-#bottom {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--bg);
-  border-top: 2px solid var(--line);
-  padding-bottom: env(safe-area-inset-bottom);
+a { color: var(--ink); text-underline-offset: 3px; }
+summary { list-style: none; cursor: pointer; min-height: 48px; }
+summary::-webkit-details-marker { display: none; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.draw { display: block; width: 100%; height: auto; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.draw * { vector-effect: non-scaling-stroke; }
+.draw .fine { stroke-width: 1.35; }
+.draw text { font-family: Schibsted, system-ui, sans-serif; }
+input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  margin: 0 -6px 0 0;
+  border: 6px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  background-clip: padding-box;
+  box-shadow: inset 0 0 0 2px var(--ink);
+  cursor: pointer;
 }
-#timer-bar { max-width: 36rem; margin: 0 auto; max-height: 40vh; overflow-y: auto; }
-.timer { display: flex; gap: 8px; align-items: center; padding: 6px 16px; border-bottom: 1px solid var(--line); }
+input[type="checkbox"]:checked {
+  background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12.5l5 5L20 6.5'/%3E%3C/svg%3E") center / 22px no-repeat padding-box;
+}
+.button { min-height: 48px; padding: 0 20px; border: 2px solid var(--ink); border-radius: 14px; }
+.button.solid { background: var(--ink); color: #fff; }
+.warning { background: var(--warning); padding: 10px 12px; border-radius: 12px; margin: 12px 0; }
+#save-warning { max-width: 430px; margin: 0 auto; padding: 10px var(--side); border-radius: 0; }
+
+#date { color: var(--muted); padding-top: 10px; }
+#hero .draw { width: calc(100% + 40px); max-height: 52vh; margin: 8px -20px 0; }
+.switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+.switch div { display: flex; gap: 22px; }
+.switch button { color: var(--muted); border-bottom: 3px solid transparent; }
+.switch button[aria-pressed="true"] { color: var(--ink); font-weight: 750; border-color: var(--ink); }
+#next { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin-top: 12px; border-top: 1px solid var(--hair); text-align: left; }
+#next::after { content: "↓"; font-size: 28px; }
+#next:disabled { color: var(--muted); }
+#next:disabled::after { content: ""; }
+#ingredients-box { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+#ingredients-box summary { display: flex; align-items: center; justify-content: space-between; }
+#ingredients-box summary::after, .step > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#ingredients-box[open] summary::after, .step[open] > summary::after { transform: rotate(225deg); }
+table { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 8px 8px 0; border-top: 1px solid var(--hair); }
+th { font-size: 14px; font-weight: 400; color: var(--muted); }
+td + td { font-weight: 750; white-space: nowrap; }
+td span { white-space: normal; }
+
+.step { padding: 10px 0 6px; border-bottom: 1px solid var(--hair); scroll-margin-top: env(safe-area-inset-top); }
+.step > summary { display: flex; align-items: center; gap: 12px; }
+.step .heading { flex: 1; min-width: 0; }
+.step h2 b { font-weight: 400; margin-right: 12px; }
+.done-mark { display: block; font-size: 14px; font-weight: 400; letter-spacing: 0; color: var(--muted); }
+.step .note { display: block; }
+.step .thumb { display: none; flex: none; width: 76px; }
+.step.done:not([open]) .thumb { display: block; }
+.step.done:not([open]) h2 { font-size: 28px; }
+.step.done:not([open]) .note { display: none; }
+.thumb .draw { max-height: 64px; stroke-width: 1.35; }
+.thumb .fine { display: none; }
+.picture .draw { max-height: clamp(130px, 50vh - 244px, 224px); margin: 8px auto 2px; }
+.line { border-top: 1px solid var(--hair); padding: 6px 0; }
+.step:has(li:nth-child(6)) .picture .draw { max-height: clamp(130px, 50vh - 290px, 176px); }
+.picture + ul .line:first-child { border-top: 0; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.text { flex: 1; min-height: 46px; text-align: left; line-height: 1.4; }
+.text b { font-size: 28px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.1; white-space: nowrap; }
+.row:has(:checked) .text { color: var(--muted); }
+.full { color: var(--muted); padding: 4px 58px 8px 0; }
+.timer-start { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 8px 0 0; padding: 0 18px; border-radius: 12px; background: var(--ink); color: #fff; font-weight: 750; }
+.timer-start svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.timer-start small { font-size: 14px; font-weight: 400; }
+.tonight .draw { max-height: 27vh; margin: 14px auto; }
+
+.shop-head { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0 8px; }
+#progress { font-size: 28px; font-weight: 400; color: var(--muted); }
+#progress span { font-size: 14px; }
+.shop-note { margin-bottom: 8px; }
+.item { display: flex; align-items: center; gap: 16px; min-height: 112px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.pic { flex: none; width: 88px; height: 88px; }
+.info { flex: 1; min-width: 0; }
+.name { line-height: 1.2; }
+.quantity { font-size: 28px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; }
+.info .small { line-height: 1.35; }
+.info a { position: relative; z-index: 1; display: inline-block; padding: 13px 8px; margin: -12px -8px; color: var(--ink); }
+.item:has(:checked) .info, .item:has(:checked) .info a, .item:has(:checked) .info p { color: var(--muted); }
+.item:has(:checked) .pic { opacity: 0.45; }
+.leftovers { border-top: 1px solid var(--hair); padding-top: 12px; }
+.home { display: flex; align-items: center; gap: 16px; min-height: 104px; padding: 8px 0; border-top: 1px solid var(--hair); cursor: pointer; }
+.home span.words { flex: 1; min-width: 0; }
+.home:has(:checked) .words { color: var(--muted); }
+#new-week { margin-top: 16px; }
+#confirm { margin-top: 16px; }
+#confirm p { margin-bottom: 12px; }
+#confirm div { display: flex; gap: 12px; }
+#confirm button { flex: 1; }
+
+#week-list button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 64px; border-top: 1px solid var(--hair); text-align: left; }
+#week-list .draw { width: 52px; flex: none; stroke-width: 1.35; }
+#week-list .fine { display: none; }
+#week-list .day { flex: 1; }
+#week-list [aria-current] .day { font-weight: 750; }
+.kind { min-width: 72px; text-align: right; color: var(--muted); }
+.week-note { margin-bottom: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.facts li { padding: 8px 0; border-top: 1px solid var(--hair); }
+.facts b { font-size: 28px; font-weight: 750; letter-spacing: -0.02em; }
+
+#bottom { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; background: #fff; border-top: 1px solid var(--hair); padding-bottom: env(safe-area-inset-bottom); }
+#timer-bar { max-width: 430px; margin: 0 auto; max-height: 34vh; overflow-y: auto; }
+.timer { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 4px var(--side); border-bottom: 1px solid var(--hair); }
 .timer .name { flex: 1; }
-.timer .time { font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
-.timer.done { background: var(--yolk); color: var(--on-yolk); font-weight: 700; }
-.timer.done button { background: var(--on-yolk); color: var(--yolk); border-color: var(--on-yolk); }
-nav { max-width: 36rem; margin: 0 auto; display: flex; gap: 8px; padding: 8px 16px; }
-nav button { flex: 1; }
+.timer .time { font-size: 28px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.timer .colon { font-variant-numeric: normal; }
+.timer button { text-decoration: underline; text-underline-offset: 4px; }
+.timer.done { background: var(--warning); font-weight: 750; }
+nav { display: flex; max-width: 430px; margin: 0 auto; }
+nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; font-size: 14px; color: var(--muted); }
+nav button[aria-pressed="true"] { color: var(--ink); font-weight: 750; }
+nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #alert { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 320px) {
+  .item, .home { flex-wrap: wrap; row-gap: 4px; }
+  .pic { width: 64px; height: 64px; }
+  .item input, .home input { margin-left: auto; }
+  .item .info, .home span.words { order: 1; flex-basis: 100%; }
+  .shop-head, .switch, #confirm div, .timer-start { flex-wrap: wrap; }
+  .text b { white-space: normal; }
+  .full { padding-right: 0; }
+  th, td { font-size: 14px; padding-right: 4px; overflow-wrap: normal; }
+}
+
+@media (max-width: 250px) {
+  td + td { white-space: normal; }
+}
 </style>
 </head>
 <body>
+<div id="top-cover"></div>
 <main>
-  <p id="save-warning" class="warning" role="status" hidden>Saving is not working. Ticks will not be remembered.</p>
-
   <section id="tab-cook">
-    <h1 id="today"></h1>
-    <p>Cook once in the morning, eat one bowl now and refrigerate the other.</p>
-    <div class="row" role="group" aria-label="Today's protein">
-      <button type="button" id="type-chicken">Chicken</button>
-      <button type="button" id="type-egg">Egg</button>
+    <p id="date"></p>
+    <h1 id="title"></h1>
+    <div id="hero"></div>
+    <div class="switch">
+      <div role="group" aria-label="Today's protein">
+        <button type="button" id="type-chicken">Chicken</button>
+        <button type="button" id="type-egg">Egg</button>
+      </div>
+      <span class="small">Cook once, chill one bowl</span>
     </div>
-    <details id="ingredients-box" open>
-      <summary><h2>Ingredients for the day</h2></summary>
+    <button type="button" id="next"></button>
+    <details id="ingredients-box">
+      <summary>All ingredients</summary>
       <table>
         <thead><tr><th scope="col">Ingredient</th><th scope="col">Total</th><th scope="col">Per meal</th></tr></thead>
         <tbody id="ingredients"></tbody>
       </table>
     </details>
     <div id="steps"></div>
-    <div class="box">
-      <h2>Tonight</h2>
+    <div class="tonight">
+      <h2 class="section-title">Tonight</h2>
+      <div id="tonight-drawing"></div>
       <p id="tonight"></p>
     </div>
   </section>
 
   <section id="tab-shop" hidden>
-    <h1>Shopping list (Safeway)</h1>
-    <p>Prices are Safeway web listings. Set your store in the app to check price and stock.</p>
-    <p><strong id="progress" role="status"></strong></p>
+    <div class="shop-head">
+      <h1>Shop</h1>
+      <strong id="progress" role="status"></strong>
+    </div>
+    <p class="small shop-note">Safeway web prices, may differ in store.</p>
     <ul id="shop-list"></ul>
-    <p>Leftover rice, lentils, eggs and walnuts carry into the next week.</p>
-    <h2>When you get home</h2>
+    <p class="leftovers">Check leftover rice, lentils, eggs and walnuts before you buy.</p>
+    <h2 class="section-title">When you get home</h2>
     <p>Raw chicken should be used or frozen within 1-2 days.</p>
     <ul id="home-list"></ul>
-    <p><button type="button" id="new-week">Start new week</button></p>
-    <div id="confirm" class="box" hidden>
+    <button type="button" id="new-week" class="button">Start new week</button>
+    <div id="confirm" hidden>
       <p>Clear the shopping and at-home ticks?</p>
-      <p class="row">
-        <button type="button" id="confirm-yes">Yes, clear</button>
-        <button type="button" id="confirm-no">Cancel</button>
-      </p>
+      <div>
+        <button type="button" id="confirm-yes" class="button solid">Yes, clear</button>
+        <button type="button" id="confirm-no" class="button">Cancel</button>
+      </div>
     </div>
   </section>
 
   <section id="tab-week" hidden>
     <h1>Week</h1>
-    <p>Tap a day to swap chicken and egg.</p>
+    <p class="small week-note">Tap a day to swap chicken and egg.</p>
     <p id="week-warning" class="warning" role="status" hidden>This is not 5 chicken days and 2 egg days. The shopping list assumes 5 and 2.</p>
     <ul id="week-list"></ul>
-    <h2>Each bowl</h2>
-    <p>Eat two bowls a day, 14 a week: 10 with chicken and 4 with eggs.</p>
-    <table>
-      <thead><tr><th scope="col">Part</th><th scope="col">Per bowl</th></tr></thead>
-      <tbody>
-        <tr><td>Brown rice and lentil mix, cooked</td><td>1 cup</td></tr>
-        <tr><td>Protein</td><td>4 oz chicken breast (raw weight) or 2 eggs</td></tr>
-        <tr><td>Frozen broccoli</td><td>2 cups</td></tr>
-        <tr><td>Olive oil (you already have it)</td><td>1 tsp</td></tr>
-      </tbody>
-    </table>
-    <p>Also have 1 piece of fruit and a small handful of walnuts each day.</p>
-    <h2>Storage and safety</h2>
-    <ul class="notes">
+    <h2 class="section-title">Each bowl</h2>
+    <ul class="facts">
+      <li><b>1 cup</b> cooked brown rice and lentils</li>
+      <li><b>4&nbsp;oz</b> chicken breast (raw weight) or <b>2</b> eggs</li>
+      <li><b>2 cups</b> frozen broccoli</li>
+      <li><b>1 tsp</b> olive oil (you already have it)</li>
+      <li><b>2</b> bowls a day, <b>14</b> a week: 10 chicken, 4 egg</li>
+      <li>Each day: <b>1</b> fruit and a small handful of walnuts</li>
+    </ul>
+    <h2 class="section-title">Keep it safe</h2>
+    <h3>Fridge</h3>
+    <ul class="facts">
       <li>Refrigerate cooked food in shallow containers within 1 hour.</li>
-      <li>Eat the rice mix and chicken within 3 days. Hard-boiled eggs keep up to a week.</li>
-      <li>Wash hands, knives and boards after touching raw chicken.</li>
+      <li>Eat the rice mix and chicken within 3 days.</li>
+      <li>Hard-boiled eggs keep up to a week.</li>
+    </ul>
+    <h3>Raw chicken</h3>
+    <ul class="facts">
+      <li>Use or freeze it within 1-2 days.</li>
+      <li>Wash hands, knives and boards after touching it.</li>
+    </ul>
+    <h3>Health</h3>
+    <ul class="facts">
       <li>Pick plain broccoli and unsalted walnuts, with no sauces or seasoning.</li>
       <li>This plan is not medical advice.</li>
       <li>If you have kidney disease or gout, check the protein and lentils with your doctor first.</li>
@@ -177,47 +284,51 @@ nav button { flex: 1; }
 <div id="alert" role="alert"></div>
 
 <div id="bottom">
+  <p id="save-warning" class="warning" role="status" hidden>Saving is not working. Ticks will not be remembered.</p>
   <div id="timer-bar"></div>
   <nav aria-label="Sections">
-    <button type="button" id="show-cook" aria-pressed="true">Cook</button>
-    <button type="button" id="show-shop" aria-pressed="false">Shop</button>
-    <button type="button" id="show-week" aria-pressed="false">Week</button>
+    <button type="button" id="show-cook" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18a9 8.500 0 0 1-18 0ZM9 7q-2-2 0-4M15 7q-2-2 0-4"/></svg>Cook</button>
+    <button type="button" id="show-shop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12.500H6ZM9 10V6.500a3 3 0 0 1 6 0V10"/></svg>Shop</button>
+    <button type="button" id="show-week" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4ZM4 10.500h16M8.500 3.500v4M15.500 3.500v4"/></svg>Week</button>
   </nav>
 </div>
 
 <script src="logic.js"></script>
+<script src="drawings.js"></script>
 <script>
 const SHOP_ITEMS = [
-  { id: 'rice', name: 'Brown rice', product: 'Signature SELECT Whole Grain Long Grain Brown Rice, 32 oz', detail: 'Buy 1 bag. Listed at $2.99.', url: 'https://www.safeway.com/shop/product-details.960005345.html' },
-  { id: 'lentils', name: 'Lentils', product: 'Signature SELECT Beans Lentil Dry, 16 oz', detail: 'Buy 1 bag. Listed at $2.49.', url: 'https://www.safeway.com/shop/product-details.960319840.html' },
-  { id: 'chicken', name: 'Chicken breast', product: 'Signature Farms Boneless Skinless Chicken Breasts Value Pack, fresh', detail: 'Buy about 2.5 lb. The price varies with weight and sales. Packs are often 3.5 to 5 lb: freeze any extra in 8 oz bags for next week.', url: 'https://www.safeway.com/shop/product-details.960031028.html' },
-  { id: 'eggs', name: 'Eggs', product: 'Lucerne Farms Eggs Cage Free Large, 18 count', detail: 'Buy 1 carton and use 8 eggs. Listed at $5.99.', url: 'https://www.safeway.com/shop/product-details.960304348.html' },
-  { id: 'broccoli', name: 'Broccoli', product: 'Signature SELECT Petite Broccoli Florets Family Size, 32 oz', detail: 'Buy 3 bags. Price not listed.', url: 'https://www.safeway.com/shop/product-details.971237638.html' },
-  { id: 'walnuts', name: 'Walnuts', product: 'Signature SELECT Walnut Halves & Pieces, Unsalted, 16 oz', detail: 'Buy 1 bag. Price not listed.' },
-  { id: 'fruit', name: 'Fruit', product: 'Bananas or apples', detail: 'Buy 7. The price varies.' }
+  { id: 'rice', name: 'Brown rice, 32 oz', quantity: '1 bag', price: '$2.99', extra: 'Signature SELECT', product: 'Signature SELECT Whole Grain Long Grain Brown Rice, 32 oz', url: 'https://www.safeway.com/shop/product-details.960005345.html' },
+  { id: 'lentils', name: 'Lentils, 16 oz', quantity: '1 bag', price: '$2.49', extra: 'Signature SELECT', product: 'Signature SELECT Beans Lentil Dry, 16 oz', url: 'https://www.safeway.com/shop/product-details.960319840.html' },
+  { id: 'chicken', name: 'Chicken breast', quantity: 'about 2.5 lb', price: 'Price varies', extra: 'Signature Farms value pack, often 3.5 to 5 lb. Freeze extra in 8 oz bags.', product: 'Signature Farms Boneless Skinless Chicken Breasts Value Pack, fresh', url: 'https://www.safeway.com/shop/product-details.960031028.html' },
+  { id: 'eggs', name: 'Eggs, 18 count', quantity: '1 carton', price: '$5.99', extra: 'Lucerne Farms. Use 8 this week.', product: 'Lucerne Farms Eggs Cage Free Large, 18 count', url: 'https://www.safeway.com/shop/product-details.960304348.html' },
+  { id: 'broccoli', name: 'Broccoli florets, 32 oz', quantity: '3 bags', price: 'Price not listed', extra: 'Signature SELECT', product: 'Signature SELECT Petite Broccoli Florets Family Size, 32 oz', url: 'https://www.safeway.com/shop/product-details.971237638.html' },
+  { id: 'walnuts', name: 'Unsalted walnuts, 16 oz', quantity: '1 bag', price: 'Price not listed', extra: 'Signature SELECT' },
+  { id: 'fruit', name: 'Bananas or apples', quantity: '7 fruit', price: 'Price varies' }
 ];
 
 const HOME_ITEMS = [
-  { id: 'split', text: 'Split the chicken into 8 oz bags. You need five this week.' },
-  { id: 'fridge', text: 'If you cook chicken tomorrow, keep one bag in the fridge.' },
-  { id: 'freeze', text: 'Freeze the other bags.' }
+  { id: 'split', text: 'Split the chicken into 8 oz bags. You need five this week.', drawing: splitBags },
+  { id: 'fridge', text: 'If you cook chicken tomorrow, keep one bag in the fridge.', drawing: fridgeBag },
+  { id: 'freeze', text: 'Freeze the other bags.', drawing: freezerBags }
 ];
 
 const TIMERS = {
-  rice: { name: 'Rice', minutes: 45 },
-  extraRice: { name: 'Extra rice', minutes: 10 },
-  chickenCook: { name: 'Chicken cook', minutes: 10, hint: ' once at pressure' },
-  chickenWait: { name: 'Chicken wait', minutes: 5 },
-  chickenRest: { name: 'Chicken rest', minutes: 5 },
-  eggCook: { name: 'Egg cook', minutes: 5, hint: ' once at pressure' },
-  eggWait: { name: 'Egg wait', minutes: 5 },
-  eggCool: { name: 'Egg cool', minutes: 5 },
-  broccoli1: { name: 'Broccoli, meal 1', minutes: 2 },
-  reheat: { name: 'Reheat, meal 2', minutes: 2 },
-  broccoli2: { name: 'Broccoli, meal 2', minutes: 2 }
+  rice: { name: 'Rice', minutes: 45, label: '45 min' },
+  extraRice: { name: 'Extra rice', minutes: 10, label: '10 min' },
+  chickenCook: { name: 'Chicken cook', minutes: 10, label: 'Cook 10 min', hint: 'start at pressure' },
+  chickenWait: { name: 'Chicken wait', minutes: 5, label: 'Wait 5 min' },
+  chickenRest: { name: 'Chicken rest', minutes: 5, label: 'Rest 5 min' },
+  eggCook: { name: 'Egg cook', minutes: 5, label: 'Cook 5 min', hint: 'start at pressure' },
+  eggWait: { name: 'Egg wait', minutes: 5, label: 'Wait 5 min' },
+  eggCool: { name: 'Egg cool', minutes: 5, label: 'Cool 5 min' },
+  broccoli1: { name: 'Broccoli, meal 1', minutes: 2, label: 'Heat 2 min' },
+  reheat: { name: 'Reheat, meal 2', minutes: 2, label: 'Reheat 2 min' },
+  broccoli2: { name: 'Broccoli, meal 2', minutes: 2, label: 'Broccoli 2 min' }
 };
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+const CLOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.500" r="8.500"/><path d="M12 9v4.500l3 2M9 2h6"/></svg>';
 
 let shopTicks = loadTicks('bowl.shop');
 let homeTicks = loadTicks('bowl.home');
@@ -282,16 +393,6 @@ function todayType() {
   return cook.type || dayType(week, new Date());
 }
 
-function tickHtml(id, text, checked) {
-  return '<label class="tick"><input type="checkbox" data-id="' + id + '"' + (checked ? ' checked' : '') + '><span>' + text + '</span></label>';
-}
-
-function timerButtonHtml(id) {
-  if (!id) return '';
-  const timer = TIMERS[id];
-  return '<button type="button" class="timer-button" data-timer="' + id + '">Start ' + timer.minutes + ' min timer' + (timer.hint || '') + '</button>';
-}
-
 function ingredientRows(type) {
   const protein = type === 'egg' ? ['Eggs', '4', '2'] : ['Chicken breast, raw', '8 oz (½ lb)', '4 oz'];
   return [
@@ -308,96 +409,186 @@ function ingredientRows(type) {
   ];
 }
 
-function proteinStep(type) {
-  if (type === 'egg') {
-    return {
-      title: 'Step 2: cook the eggs while the rice runs',
-      lines: [
-        ['e2-1', 'Roll some foil into a ring.'],
-        ['e2-2', 'Set it in the pot with 1 cup water, or the cooker’s stated minimum if higher, and rest 4 eggs on it.'],
-        ['e2-3', 'Lock the lid, set the valve to sealing, and cook on high pressure for 5 minutes.', 'eggCook'],
-        ['e2-4', 'Wait 5 minutes, then release.', 'eggWait'],
-        ['e2-5', 'Cool in cold water for 5 minutes.', 'eggCool']
-      ]
-    };
-  }
+function line(id, short, full, timer) {
+  return { id: id, short: short, full: full, timer: timer };
+}
+
+function riceStep() {
   return {
-    title: 'Step 2: cook the chicken while the rice runs (about 25 minutes)',
+    title: 'Start the rice',
+    note: 'About 45–60 min',
+    drawing: riceStart,
     lines: [
-      ['c2-1', 'Pour 1 cup water into the pressure cooker, or its stated minimum if higher.'],
-      ['c2-2', 'Lay the 8 oz chicken straight in the water.'],
-      ['c2-3', 'Lock the lid, set the valve to sealing, and cook on high pressure for 10 minutes.', 'chickenCook'],
-      ['c2-4', 'Wait 5 minutes, then release the remaining pressure.', 'chickenWait'],
-      ['c2-5', 'Check that the thickest part reaches 165°F. If not, cook it longer.'],
-      ['c2-6', 'Rest 5 minutes, slice, and split into two 4 oz raw-weight halves.', 'chickenRest']
+      line('s1-1', 'Pick stones out of <b>¼ cup</b> lentils', 'Spread ¼ cup lentils on a plate and pick out any stones.'),
+      line('s1-2', 'Add <b>½ cup</b> brown rice to the lentils, rinse twice', 'Put the lentils and ½ cup brown rice in the rice cooker pot. Cover with water, swirl, and tip the water out slowly, holding the grains back with your hand. Repeat once.'),
+      line('s1-3', 'Add <b>1½ cups</b> water', 'Add 1½ cups fresh water and put the pot in the rice cooker.'),
+      line('s1-4', 'Start the brown rice setting', 'Start the brown rice setting. Check your manual if this is below the cooker’s minimum amount.', 'rice')
     ]
   };
 }
 
-function stepsFor(type) {
-  const egg = type === 'egg';
-  const addProtein = egg
-    ? ['e4-3', 'Add 1 portion of rice mix and 2 peeled eggs.']
-    : ['c4-3', 'Add 1 portion of rice mix and 1 portion of chicken.'];
-  const packLines = egg
+function eggStep() {
+  return {
+    title: 'Cook the eggs',
+    note: 'While the rice runs',
+    drawing: eggPot,
+    lines: [
+      line('e2-1', 'Roll foil into a ring', 'Roll some foil into a ring.'),
+      line('e2-2', '<b>1 cup</b> water or cooker’s minimum, <b>4 eggs</b> on ring', 'Set it in the pot with 1 cup water, or the cooker’s stated minimum if higher, and rest 4 eggs on it.'),
+      line('e2-3', 'Seal, high pressure <b>5 min</b>', 'Lock the lid, set the valve to sealing, and cook on high pressure for 5 minutes.', 'eggCook'),
+      line('e2-4', 'Wait <b>5 min</b>, then release', 'Wait 5 minutes, then release.', 'eggWait'),
+      line('e2-5', 'Cool in cold water <b>5 min</b>', 'Cool in cold water for 5 minutes.', 'eggCool')
+    ]
+  };
+}
+
+function chickenStep() {
+  return {
+    title: 'Cook the chicken',
+    note: 'About 25 min, while the rice runs',
+    drawing: chickenPot,
+    lines: [
+      line('c2-1', 'Pour <b>1 cup</b> water, or cooker’s minimum', 'Pour 1 cup water into the pressure cooker, or its stated minimum if higher.'),
+      line('c2-2', 'Lay <b>8 oz</b> chicken in the water', 'Lay the 8 oz chicken straight in the water.'),
+      line('c2-3', 'Seal, high pressure <b>10 min</b>', 'Lock the lid, set the valve to sealing, and cook on high pressure for 10 minutes.', 'chickenCook'),
+      line('c2-4', 'Wait <b>5 min</b>, release the rest', 'Wait 5 minutes, then release the remaining pressure.', 'chickenWait'),
+      line('c2-5', '<b>165°F</b> inside? If not, cook longer', 'Check that the thickest part reaches 165°F. If not, cook it longer.'),
+      line('c2-6', 'Rest <b>5 min</b>, slice, split in two', 'Rest 5 minutes, slice, and split into two 4 oz raw-weight halves.', 'chickenRest')
+    ]
+  };
+}
+
+function finishStep() {
+  return {
+    title: 'Finish the rice',
+    drawing: riceSplit,
+    lines: [
+      line('s3-1', 'Still firm? <b>¼ cup</b> water, <b>10 min</b>', 'If it is still firm, add ¼ cup water and cook 10 more minutes.', 'extraRice'),
+      line('s3-2', 'Fluff, halve: <b>1 cup</b> per meal', 'Fluff and split in half, about 1 cup per meal.')
+    ]
+  };
+}
+
+function firstMealStep(type) {
+  const protein = type === 'egg'
+    ? line('e4-3', 'Add <b>1</b> rice portion, <b>2</b> peeled eggs', 'Add 1 portion of rice mix and 2 peeled eggs.')
+    : line('c4-3', 'Add <b>1</b> rice and <b>1</b> chicken portion', 'Add 1 portion of rice mix and 1 portion of chicken.');
+  return {
+    title: 'Build meal 1',
+    drawing: () => bowlFilling(type),
+    lines: [
+      line('s4-1', '<b>2 cups</b> broccoli, <b>1 tbsp</b> water', 'Put 2 cups frozen broccoli and 1 tbsp water in a microwave-safe bowl.'),
+      line('s4-2', 'Cover loosely, heat <b>2–3 min</b>, stir once', 'Cover loosely and heat 2–3 minutes, stirring once.', 'broccoli1'),
+      protein,
+      line('s4-4', 'Drizzle <b>1 tsp</b> olive oil', 'Drizzle 1 tsp olive oil over it.'),
+      line('s4-5', '<b>2 tbsp</b> walnuts and half the fruit', 'Have 2 tbsp walnuts and half the fruit.')
+    ]
+  };
+}
+
+function packStep(type) {
+  const lines = type === 'egg'
     ? [
-      ['e5-1', 'Put the other rice portion in a covered container.'],
-      ['e5-2', 'Refrigerate it and the other 2 unpeeled eggs within 1 hour.']
+      line('e5-1', 'Box the other rice portion', 'Put the other rice portion in a covered container.'),
+      line('e5-2', 'Fridge it and <b>2</b> unpeeled eggs <b>within 1 hour</b>', 'Refrigerate it and the other 2 unpeeled eggs within 1 hour.')
     ]
     : [
-      ['c5-1', 'Put the other rice and chicken portions in a covered container.'],
-      ['c5-2', 'Refrigerate within 1 hour.']
+      line('c5-1', 'Box the other rice and chicken', 'Put the other rice and chicken portions in a covered container.'),
+      line('c5-2', 'Fridge it <b>within 1 hour</b>', 'Refrigerate within 1 hour.')
     ];
-  const mealTwoLines = [
-    egg
-      ? ['e6-1', 'Microwave the rice only until steaming hot, about 2 minutes.', 'reheat']
-      : ['c6-1', 'Microwave the rice and chicken until steaming hot, about 2 minutes.', 'reheat'],
-    ['s6-2', 'Cook 2 more cups broccoli with 1 tbsp water, as in Step 4.', 'broccoli2']
-  ];
-  if (egg) mealTwoLines.push(['e6-peel', 'Peel the 2 eggs and add them. Never microwave eggs in the shell.']);
-  mealTwoLines.push(['s6-3', 'Combine, drizzle 1 tsp olive oil, and have 2 tbsp walnuts and the rest of the fruit.']);
+  return { title: 'Pack meal 2', drawing: () => packedMeal(type), lines: lines };
+}
 
-  return [
-    {
-      title: 'Step 1: start the rice and lentils (about 45–60 minutes)',
-      lines: [
-        ['s1-1', 'Spread ¼ cup lentils on a plate and pick out any stones.'],
-        ['s1-2', 'Put the lentils and ½ cup brown rice in the rice cooker pot. Cover with water, swirl, and tip the water out slowly, holding the grains back with your hand. Repeat once.'],
-        ['s1-3', 'Add 1½ cups fresh water and put the pot in the rice cooker.'],
-        ['s1-4', 'Start the brown rice setting. Check your manual if this is below the cooker’s minimum amount.', 'rice']
-      ]
-    },
-    proteinStep(type),
-    {
-      title: 'Step 3: finish the rice',
-      lines: [
-        ['s3-1', 'If it is still firm, add ¼ cup water and cook 10 more minutes.', 'extraRice'],
-        ['s3-2', 'Fluff and split in half, about 1 cup per meal.']
-      ]
-    },
-    {
-      title: 'Step 4: meal 1',
-      lines: [
-        ['s4-1', 'Put 2 cups frozen broccoli and 1 tbsp water in a microwave-safe bowl.'],
-        ['s4-2', 'Cover loosely and heat 2–3 minutes, stirring once.', 'broccoli1'],
-        addProtein,
-        ['s4-4', 'Drizzle 1 tsp olive oil over it.'],
-        ['s4-5', 'Have 2 tbsp walnuts and half the fruit.']
-      ]
-    },
-    { title: 'Step 5: pack meal 2', lines: packLines },
-    { title: 'Step 6: meal 2', lines: mealTwoLines }
+function secondMealStep(type) {
+  const egg = type === 'egg';
+  const lines = [
+    egg
+      ? line('e6-1', 'Microwave rice only <b>2 min</b>, until steaming', 'Microwave the rice only until steaming hot, about 2 minutes.', 'reheat')
+      : line('c6-1', 'Microwave rice and chicken <b>2 min</b>, until steaming', 'Microwave the rice and chicken until steaming hot, about 2 minutes.', 'reheat'),
+    line('s6-2', '<b>2 cups</b> broccoli, <b>1 tbsp</b> water', 'Cook 2 more cups broccoli with 1 tbsp water, as in Step 4.', 'broccoli2')
   ];
+  if (egg) lines.push(line('e6-peel', 'Peel <b>2 eggs</b>, add. Never microwave eggs in the shell.', 'Peel the 2 eggs and add them. Never microwave eggs in the shell.'));
+  lines.push(line('s6-3', '<b>1 tsp</b> oil, <b>2 tbsp</b> walnuts, fruit', 'Combine, drizzle 1 tsp olive oil, and have 2 tbsp walnuts and the rest of the fruit.'));
+  return { title: 'Eat meal 2', drawing: () => secondBowl(type), lines: lines };
+}
+
+function stepsFor(type) {
+  const protein = type === 'egg' ? eggStep() : chickenStep();
+  return [riceStep(), protein, finishStep(), firstMealStep(type), packStep(type), secondMealStep(type)];
+}
+
+function plainText(html) {
+  return html.replace(/<[^>]+>/g, '');
+}
+
+function timerButtonHtml(id) {
+  if (!id) return '';
+  const timer = TIMERS[id];
+  const hint = timer.hint ? ' <small>' + timer.hint + '</small>' : '';
+  const pressure = timer.hint ? ', ' + timer.hint : '';
+  const spoken = timer.label + pressure + '. Start ' + timer.name + ' timer, ' + timer.minutes + ' minutes';
+  return '<button type="button" class="timer-start" data-timer="' + id + '" aria-label="' + spoken + '">' + CLOCK + timer.label + hint + '</button>';
+}
+
+function lineHtml(item) {
+  const checked = cook.ticks[item.id] ? ' checked' : '';
+  return '<li class="line"><div class="row">'
+    + '<button type="button" class="text" aria-expanded="false" aria-controls="full-' + item.id + '">' + item.short + '</button>'
+    + '<input type="checkbox" data-id="' + item.id + '" aria-label="' + plainText(item.short) + '"' + checked + '>'
+    + '</div><p class="full" id="full-' + item.id + '" hidden>' + item.full + '</p>'
+    + timerButtonHtml(item.timer) + '</li>';
+}
+
+function stepHtml(step, number) {
+  const drawing = step.drawing();
+  const note = step.note ? '<span class="note small">' + step.note + '</span>' : '';
+  return '<details class="step" data-next="' + step.title.toLowerCase() + '"><summary>'
+    + '<span class="heading"><h2><b>' + number + '</b>' + step.title + '<span class="done-mark" hidden>Done</span></h2>' + note + '</span>'
+    + '<span class="thumb" aria-hidden="true">' + drawing + '</span>'
+    + '</summary><div class="picture">' + drawing + '</div><ul>'
+    + step.lines.map(lineHtml).join('')
+    + '</ul></details>';
 }
 
 function markDone(step) {
-  step.querySelector('summary span').hidden = step.querySelector('input:not(:checked)') !== null;
+  const done = step.querySelector('input:not(:checked)') === null;
+  step.classList.toggle('done', done);
+  step.querySelector('.done-mark').hidden = !done;
+}
+
+function firstUnfinishedStep() {
+  return byId('steps').querySelector('.step:not(.done)');
+}
+
+function updateNext() {
+  const step = firstUnfinishedStep();
+  byId('next').textContent = step ? 'Next: ' + step.dataset.next : 'All done for today';
+  byId('next').disabled = !step;
+}
+
+function jumpToNext() {
+  const step = firstUnfinishedStep();
+  if (!step) return;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  step.open = true;
+  step.querySelector('summary').focus({ preventScroll: true });
+  step.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+}
+
+function renderTonight(now) {
+  const thaw = dayType(week, nextDay(now)) === 'chicken';
+  byId('tonight-drawing').innerHTML = thaw ? tonightThaw() : tonightEgg();
+  byId('tonight').textContent = thaw
+    ? 'Chicken tomorrow: move one 8 oz frozen bag to the fridge to thaw.'
+    : 'Eggs tomorrow, nothing to thaw.';
 }
 
 function renderCook() {
   const now = new Date();
   const type = todayType();
-  byId('today').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  byId('date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  byId('title').textContent = type === 'egg' ? 'Egg bowl' : 'Chicken bowl';
+  byId('hero').innerHTML = heroBowl(type);
   byId('type-chicken').setAttribute('aria-pressed', type === 'chicken');
   byId('type-egg').setAttribute('aria-pressed', type === 'egg');
 
@@ -407,51 +598,44 @@ function renderCook() {
   }
   byId('ingredients').innerHTML = rows;
 
-  let steps = '';
-  for (const step of stepsFor(type)) {
-    steps += '<details><summary><h2>' + step.title + '<span hidden> · Done</span></h2></summary><ul>';
-    for (const line of step.lines) {
-      const id = line[0];
-      steps += '<li>' + tickHtml(id, line[1], cook.ticks[id]) + timerButtonHtml(line[2]) + '</li>';
-    }
-    steps += '</ul></details>';
-  }
-  byId('steps').innerHTML = steps;
-  for (const step of byId('steps').querySelectorAll('details')) {
+  byId('steps').innerHTML = stepsFor(type).map((step, index) => stepHtml(step, index + 1)).join('');
+  for (const step of byId('steps').querySelectorAll('.step')) {
     markDone(step);
-    step.open = step.querySelector('summary span').hidden;
+    step.open = !step.classList.contains('done');
   }
-  byId('ingredients-box').open = byId('steps').querySelector('details').open;
+  updateNext();
+  renderTonight(now);
+}
 
-  byId('tonight').textContent = dayType(week, nextDay(now)) === 'chicken'
-    ? 'Tomorrow is a chicken day. Move one 8 oz bag of frozen chicken to the fridge to thaw (if it is frozen).'
-    : 'Tomorrow is an egg day, nothing to thaw.';
+function packHtml(item) {
+  const link = item.url
+    ? ' <a href="' + item.url + '" target="_blank" rel="noopener" aria-label="Safeway: ' + item.product + '">Safeway ↗</a>'
+    : '';
+  const extra = item.extra ? '<p class="small">' + item.extra + '</p>' : '';
+  const checked = shopTicks[item.id] ? ' checked' : '';
+  return '<li class="item"><div class="pic">' + shopPack(item.id) + '</div>'
+    + '<div class="info"><p class="name">' + item.name + '</p>'
+    + '<p class="quantity">' + item.quantity + '</p>'
+    + '<p class="small">' + item.price + link + '</p>' + extra + '</div>'
+    + '<input type="checkbox" data-id="' + item.id + '" aria-label="' + item.name + ', ' + item.quantity + '"' + checked + '></li>';
+}
+
+function homeHtml(item) {
+  const checked = homeTicks[item.id] ? ' checked' : '';
+  return '<li><label class="home"><span class="pic" aria-hidden="true">' + item.drawing() + '</span>'
+    + '<span class="words">' + item.text + '</span>'
+    + '<input type="checkbox" data-id="' + item.id + '" aria-label="' + item.text + '"' + checked + '></label></li>';
 }
 
 function renderShop() {
-  let items = '';
-  for (const item of SHOP_ITEMS) {
-    items += '<li class="item">' + tickHtml(item.id, item.name, shopTicks[item.id]);
-    if (item.url) {
-      items += '<a href="' + item.url + '" target="_blank" rel="noopener">' + item.product + '</a>';
-    } else {
-      items += '<p class="product">' + item.product + '</p>';
-    }
-    items += '<p>' + item.detail + '</p></li>';
-  }
-  byId('shop-list').innerHTML = items;
-
-  let home = '';
-  for (const item of HOME_ITEMS) {
-    home += '<li>' + tickHtml(item.id, item.text, homeTicks[item.id]) + '</li>';
-  }
-  byId('home-list').innerHTML = home;
+  byId('shop-list').innerHTML = SHOP_ITEMS.map(packHtml).join('');
+  byId('home-list').innerHTML = HOME_ITEMS.map(homeHtml).join('');
   showProgress();
 }
 
 function showProgress() {
   const count = SHOP_ITEMS.filter(item => shopTicks[item.id]).length;
-  byId('progress').textContent = count + ' of ' + SHOP_ITEMS.length + ' in cart';
+  byId('progress').innerHTML = count + ' of ' + SHOP_ITEMS.length + ' <span>in cart</span>';
 }
 
 function buildWeek() {
@@ -470,7 +654,10 @@ function renderWeek() {
   const today = new Date().getDay();
   for (let day = 0; day < 7; day += 1) {
     const label = week[day] === 'egg' ? 'Egg' : 'Chicken';
-    buttons[day].textContent = DAY_NAMES[day] + (day === today ? ' (today)' : '') + ': ' + label;
+    const name = DAY_NAMES[day] + (day === today ? ' (today)' : '');
+    buttons[day].innerHTML = weekBowl(week[day]) + '<span class="day">' + name + '<span class="sr">: </span></span><span class="kind">' + label + '</span>';
+    if (day === today) buttons[day].setAttribute('aria-current', 'date');
+    else buttons[day].removeAttribute('aria-current');
   }
   byId('week-warning').hidden = isBalanced(week);
 }
@@ -584,7 +771,7 @@ function updateTimers() {
     const done = left === 0;
     row.classList.toggle('done', done);
     row.querySelector('.name').textContent = done ? name + ' is done' : name;
-    row.querySelector('.time').textContent = done ? '' : formatTime(left);
+    row.querySelector('.time').innerHTML = done ? '' : formatTime(left).replace(':', '<span class="colon">:</span>');
     row.querySelector('button').textContent = done ? 'Dismiss' : 'Stop';
     row.querySelector('button').setAttribute('aria-label', (done ? 'Dismiss ' : 'Stop ') + name);
     if (done && !timer.announced) {
@@ -643,6 +830,19 @@ function makeRoomForBottom() {
   document.documentElement.style.scrollPaddingBottom = height;
 }
 
+function toggleFullText(button) {
+  const open = button.getAttribute('aria-expanded') === 'true';
+  button.setAttribute('aria-expanded', !open);
+  byId(button.getAttribute('aria-controls')).hidden = open;
+}
+
+function registerOffline() {
+  const secure = location.protocol === 'https:' || location.hostname === 'localhost';
+  if (secure && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
 byId('steps').addEventListener('change', event => {
   const id = event.target.dataset.id;
   const checked = event.target.checked;
@@ -650,11 +850,14 @@ byId('steps').addEventListener('change', event => {
   cook.ticks[id] = checked;
   save('bowl.cook', cook);
   markDone(event.target.closest('details'));
+  updateNext();
 });
 
 byId('steps').addEventListener('click', event => {
-  const button = event.target.closest('[data-timer]');
-  if (button) startTimer(button.dataset.timer);
+  const timer = event.target.closest('[data-timer]');
+  if (timer) startTimer(timer.dataset.timer);
+  const text = event.target.closest('.text');
+  if (text) toggleFullText(text);
 });
 
 byId('shop-list').addEventListener('change', event => {
@@ -668,6 +871,7 @@ byId('home-list').addEventListener('change', event => {
   save('bowl.home', homeTicks);
 });
 
+byId('next').addEventListener('click', jumpToNext);
 byId('type-chicken').addEventListener('click', () => setType('chicken'));
 byId('type-egg').addEventListener('click', () => setType('egg'));
 byId('show-cook').addEventListener('click', () => showTab('cook'));
@@ -697,6 +901,7 @@ renderWeek();
 updateTimers();
 updateWakeLock();
 setInterval(everySecond, 1000);
+registerOffline();
 </script>
 </body>
 </html>
