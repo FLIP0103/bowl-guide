@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Phone page for the weekly healthy bowl: today's cooking steps with drawings and timers, the shopping list, and the week pattern. -->
+<!-- Daily phone page: today's healthy bowl cooking steps and workout with drawings and timers, the shopping list, and the week pattern. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Bowl guide">
-<title>Bowl guide</title>
+<meta name="apple-mobile-web-app-title" content="Daily">
+<title>Daily</title>
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
@@ -84,16 +84,19 @@ input[type="checkbox"]:checked {
 .warning { background: var(--warning); padding: 10px 12px; border-radius: 12px; margin: 12px 0; }
 #save-warning { max-width: 430px; margin: 0 auto; padding: 10px var(--side); border-radius: 0; }
 
-#date { color: var(--muted); padding-top: 10px; }
+.date { color: var(--muted); padding-top: 10px; }
 #hero .draw { width: calc(100% + 40px); max-height: 52vh; margin: 8px -20px 0; }
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
 .switch div { display: flex; gap: 22px; }
 .switch button { color: var(--muted); border-bottom: 3px solid transparent; }
 .switch button[aria-pressed="true"] { color: var(--ink); font-weight: 750; border-color: var(--ink); }
-#next { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin-top: 12px; border-top: 1px solid var(--hair); text-align: left; }
-#next::after { content: "↓"; font-size: 28px; }
-#next:disabled { color: var(--muted); }
-#next:disabled::after { content: ""; }
+.next-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 56px; margin-top: 12px; border-top: 1px solid var(--hair); text-align: left; }
+.next-line::after { content: "↓"; font-size: 28px; }
+.next-line:disabled { color: var(--muted); }
+.next-line:disabled::after { content: ""; }
+#workout-line::after { content: "→"; }
+#workout-line:not([hidden]) + #next { margin-top: 0; }
+#move-next { border-bottom: 1px solid var(--hair); }
 #ingredients-box { border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
 #ingredients-box summary { display: flex; align-items: center; justify-content: space-between; }
 #ingredients-box summary::after, .step > summary::after { content: ""; flex: none; width: 10px; height: 10px; margin-right: 6px; border: solid var(--ink); border-width: 0 2px 2px 0; transform: rotate(45deg); }
@@ -130,6 +133,19 @@ td span { white-space: normal; }
 .timer-start small { font-size: 14px; font-weight: 400; }
 .tonight .draw { max-height: 27vh; margin: 14px auto; }
 
+.rest { padding: 24px 0 16px; border-bottom: 1px solid var(--hair); }
+.resting .step:not([open]) .thumb { display: block; }
+.thumb .draw g[stroke-width] { stroke-width: 2.7; }
+#tab-move .picture .draw { max-height: clamp(180px, 50vh - 190px, 270px); }
+.exercise .draw { max-height: 200px; margin: 10px auto 0; }
+.exercise p { margin: 4px 0 10px; text-align: center; font-size: 28px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.2; }
+.set { flex-wrap: wrap; min-height: 58px; }
+.set-name { min-width: 48px; }
+.pick { display: flex; align-items: center; gap: 10px; min-height: 46px; cursor: pointer; }
+.set .timer-start { margin: 0; }
+.safety { padding: 12px 0; }
+.last-part:has(details[open]) { min-height: calc(100vh - env(safe-area-inset-top) - 80px); }
+
 .shop-head { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0 8px; }
 #progress { font-size: 28px; font-weight: 400; color: var(--muted); }
 #progress span { font-size: 14px; }
@@ -160,6 +176,15 @@ td span { white-space: normal; }
 #week-list [aria-current] .day { font-weight: 750; }
 .kind { min-width: 72px; text-align: right; color: var(--muted); }
 .week-note { margin-bottom: 12px; }
+.mark { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.days { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px; margin: 8px 0 4px; }
+.days button, .stepper button { width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 50%; }
+.days button[aria-pressed="true"] { background: var(--ink); color: #fff; font-weight: 750; }
+.stepper { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; min-height: 64px; margin-top: 20px; padding: 8px 0; border-top: 1px solid var(--hair); }
+.stepper h2 { font-size: 28px; }
+.stepper div { display: flex; gap: 12px; }
+.stepper button { font-size: 28px; line-height: 1; }
+.stepper button:disabled { border-color: var(--muted); color: var(--muted); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .facts li { padding: 8px 0; border-top: 1px solid var(--hair); }
 .facts b { font-size: 28px; font-weight: 750; letter-spacing: -0.02em; }
@@ -173,7 +198,7 @@ td span { white-space: normal; }
 .timer button { text-decoration: underline; text-underline-offset: 4px; }
 .timer.done { background: var(--warning); font-weight: 750; }
 nav { display: flex; max-width: 430px; margin: 0 auto; }
-nav button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; font-size: 14px; color: var(--muted); }
+nav button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 58px; font-size: 14px; color: var(--muted); }
 nav button[aria-pressed="true"] { color: var(--ink); font-weight: 750; }
 nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #alert { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -186,6 +211,8 @@ nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-wi
   .shop-head, .switch, #confirm div, .timer-start { flex-wrap: wrap; }
   .text b { white-space: normal; }
   .full { padding-right: 0; }
+  .days { justify-content: flex-start; gap: 8px; }
+  .set-name:has(~ .pick) { flex-basis: 100%; }
   th, td { font-size: 14px; padding-right: 4px; overflow-wrap: normal; }
 }
 
@@ -198,7 +225,7 @@ nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-wi
 <div id="top-cover"></div>
 <main>
   <section id="tab-cook">
-    <p id="date"></p>
+    <p id="date" class="date"></p>
     <h1 id="title"></h1>
     <div id="hero"></div>
     <div class="switch">
@@ -208,7 +235,8 @@ nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-wi
       </div>
       <span class="small">Cook once, chill one bowl</span>
     </div>
-    <button type="button" id="next"></button>
+    <button type="button" id="workout-line" class="next-line" hidden></button>
+    <button type="button" id="next" class="next-line"></button>
     <details id="ingredients-box">
       <summary>All ingredients</summary>
       <table>
@@ -222,6 +250,18 @@ nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-wi
       <div id="tonight-drawing"></div>
       <p id="tonight"></p>
     </div>
+  </section>
+
+  <section id="tab-move" hidden>
+    <p id="move-date" class="date"></p>
+    <h1 id="move-title" tabindex="-1"></h1>
+    <p id="discipline" class="small" hidden>Same numbers from here. The goal is discipline.</p>
+    <div id="rest" class="rest" hidden>
+      <h2>Rest day</h2>
+      <p id="rest-next"></p>
+    </div>
+    <button type="button" id="move-next" class="next-line"></button>
+    <div id="move-steps"></div>
   </section>
 
   <section id="tab-shop" hidden>
@@ -250,6 +290,16 @@ nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-wi
     <p class="small week-note">Tap a day to swap chicken and egg.</p>
     <p id="week-warning" class="warning" role="status" hidden>This is not 5 chicken days and 2 egg days. The shopping list assumes 5 and 2.</p>
     <ul id="week-list"></ul>
+    <h2 class="section-title">Workout days</h2>
+    <p id="days-warning" class="warning" role="status" hidden>Your plan is 3 days a week.</p>
+    <div id="workout-days" class="days" role="group" aria-label="Workout days"></div>
+    <div class="stepper">
+      <h2 id="plan-week" aria-live="polite"></h2>
+      <div>
+        <button type="button" id="week-down" aria-label="Week down">−</button>
+        <button type="button" id="week-up" aria-label="Week up">+</button>
+      </div>
+    </div>
     <h2 class="section-title">Each bowl</h2>
     <ul class="facts">
       <li><b>1 cup</b> cooked brown rice and lentils</li>
@@ -288,6 +338,7 @@ nav svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-wi
   <div id="timer-bar"></div>
   <nav aria-label="Sections">
     <button type="button" id="show-cook" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18a9 8.500 0 0 1-18 0ZM9 7q-2-2 0-4M15 7q-2-2 0-4"/></svg>Cook</button>
+    <button type="button" id="show-move" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6.500 6.500v11M17.500 6.500v11M21 10v4M6.500 12h11"/></svg>Move</button>
     <button type="button" id="show-shop" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12.500H6ZM9 10V6.500a3 3 0 0 1 6 0V10"/></svg>Shop</button>
     <button type="button" id="show-week" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4ZM4 10.500h16M8.500 3.500v4M15.500 3.500v4"/></svg>Week</button>
   </nav>
@@ -323,7 +374,11 @@ const TIMERS = {
   eggCool: { name: 'Egg cool', minutes: 5, label: 'Cool 5 min' },
   broccoli1: { name: 'Broccoli, meal 1', minutes: 2, label: 'Heat 2 min' },
   reheat: { name: 'Reheat, meal 2', minutes: 2, label: 'Reheat 2 min' },
-  broccoli2: { name: 'Broccoli, meal 2', minutes: 2, label: 'Broccoli 2 min' }
+  broccoli2: { name: 'Broccoli, meal 2', minutes: 2, label: 'Broccoli 2 min' },
+  highKnees: { name: 'High knees' },
+  plank1: { name: 'Plank, set 1' },
+  plank2: { name: 'Plank, set 2' },
+  plank3: { name: 'Plank, set 3' }
 };
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -335,6 +390,8 @@ let homeTicks = loadTicks('bowl.home');
 let week = loadWeek();
 let cook = loadCook();
 let timers = loadTimers();
+let plan = loadPlan();
+let move = loadMove();
 let audio = null;
 let wakeLock = null;
 let wakeLockPending = false;
@@ -389,6 +446,20 @@ function loadTimers() {
   return saved.filter(timer => isObject(timer) && Object.hasOwn(TIMERS, timer.id) && Number.isFinite(timer.end));
 }
 
+function loadPlan() {
+  const saved = load('bowl.plan');
+  if (isObject(saved) && isStartDate(saved.start) && Array.isArray(saved.days) && saved.days.length === 7 && saved.days.every(day => typeof day === 'boolean')) {
+    return saved;
+  }
+  return { start: DEFAULT_PLAN.start, days: DEFAULT_PLAN.days.slice() };
+}
+
+function loadMove() {
+  let saved = load('bowl.move');
+  if (!isObject(saved) || !isObject(saved.ticks)) saved = null;
+  return moveStateForDay(saved, dateKey(new Date()));
+}
+
 function todayType() {
   return cook.type || dayType(week, new Date());
 }
@@ -422,7 +493,7 @@ function riceStep() {
       line('s1-1', 'Pick stones out of <b>¼ cup</b> lentils', 'Spread ¼ cup lentils on a plate and pick out any stones.'),
       line('s1-2', 'Add <b>½ cup</b> brown rice to the lentils, rinse twice', 'Put the lentils and ½ cup brown rice in the rice cooker pot. Cover with water, swirl, and tip the water out slowly, holding the grains back with your hand. Repeat once.'),
       line('s1-3', 'Add <b>1½ cups</b> water', 'Add 1½ cups fresh water and put the pot in the rice cooker.'),
-      line('s1-4', 'Start the brown rice setting', 'Start the brown rice setting. Check your manual if this is below the cooker’s minimum amount.', 'rice')
+      line('s1-4', 'Start brown rice setting. Check cooker’s minimum.', 'Start the brown rice setting. Check your manual if this is below the cooker’s minimum amount.', 'rice')
     ]
   };
 }
@@ -525,8 +596,9 @@ function timerButtonHtml(id) {
   if (!id) return '';
   const timer = TIMERS[id];
   const hint = timer.hint ? ' <small>' + timer.hint + '</small>' : '';
+  const duration = timer.spoken || timer.minutes + ' minutes';
   const pressure = timer.hint ? ', ' + timer.hint : '';
-  const spoken = timer.label + pressure + '. Start ' + timer.name + ' timer, ' + timer.minutes + ' minutes';
+  const spoken = timer.label + pressure + '. Start ' + timer.name + ' timer, ' + duration;
   return '<button type="button" class="timer-start" data-timer="' + id + '" aria-label="' + spoken + '">' + CLOCK + timer.label + hint + '</button>';
 }
 
@@ -539,15 +611,18 @@ function lineHtml(item) {
     + timerButtonHtml(item.timer) + '</li>';
 }
 
-function stepHtml(step, number) {
-  const drawing = step.drawing();
+function stepShell(step, number, drawing, body) {
   const note = step.note ? '<span class="note small">' + step.note + '</span>' : '';
   return '<details class="step" data-next="' + step.title.toLowerCase() + '"><summary>'
     + '<span class="heading"><h2><b>' + number + '</b>' + step.title + '<span class="done-mark" hidden>Done</span></h2>' + note + '</span>'
     + '<span class="thumb" aria-hidden="true">' + drawing + '</span>'
-    + '</summary><div class="picture">' + drawing + '</div><ul>'
-    + step.lines.map(lineHtml).join('')
-    + '</ul></details>';
+    + '</summary>' + body + '</details>';
+}
+
+function stepHtml(step, number) {
+  const drawing = step.drawing();
+  const body = '<div class="picture">' + drawing + '</div><ul>' + step.lines.map(lineHtml).join('') + '</ul>';
+  return stepShell(step, number, drawing, body);
 }
 
 function markDone(step) {
@@ -556,23 +631,118 @@ function markDone(step) {
   step.querySelector('.done-mark').hidden = !done;
 }
 
-function firstUnfinishedStep() {
-  return byId('steps').querySelector('.step:not(.done)');
+function showSteps(container, openUnfinished) {
+  for (const step of container.querySelectorAll('.step')) {
+    markDone(step);
+    step.open = openUnfinished && !step.classList.contains('done');
+  }
 }
 
-function updateNext() {
-  const step = firstUnfinishedStep();
-  byId('next').textContent = step ? 'Next: ' + step.dataset.next : 'All done for today';
-  byId('next').disabled = !step;
+function firstUnfinishedStep(container) {
+  return container.querySelector('.step:not(.done)');
 }
 
-function jumpToNext() {
-  const step = firstUnfinishedStep();
+function updateNext(container, button) {
+  const step = firstUnfinishedStep(container);
+  button.textContent = step ? 'Next: ' + step.dataset.next : 'All done for today';
+  button.disabled = !step;
+}
+
+function jumpToNext(container) {
+  const step = firstUnfinishedStep(container);
   if (!step) return;
   const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   step.open = true;
   step.querySelector('summary').focus({ preventScroll: true });
   step.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+}
+
+function longDate(date) {
+  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+}
+
+function tickHtml(id, label) {
+  const checked = move.ticks[id] ? ' checked' : '';
+  return '<input type="checkbox" data-id="' + id + '" aria-label="' + label + '"' + checked + '>';
+}
+
+function setRows(content) {
+  return '<ul>' + [1, 2, 3].map(set => '<li class="line"><div class="row set"><span class="set-name">Set ' + set + '</span>' + content(set) + '</div></li>').join('') + '</ul>';
+}
+
+function exerciseHtml(drawing, amount) {
+  return '<div class="exercise">' + drawing + '<p>' + amount + '</p></div>';
+}
+
+function kneesPart(numbers) {
+  const drawing = highKnees();
+  const body = '<div class="picture">' + drawing + '</div><ul><li class="line"><div class="row">'
+    + '<span class="text">Run on the spot, <b>' + numbers.kneeMinutes + ' min</b></span>'
+    + tickHtml('m-knees', 'High knees, ' + numbers.kneeMinutes + ' minutes')
+    + '</div>' + timerButtonHtml('highKnees') + '</li></ul>';
+  return stepShell({ title: 'High knees', note: 'Once, ' + numbers.kneeMinutes + ' min' }, 1, drawing, body);
+}
+
+function strengthPart(numbers) {
+  const drawing = squat();
+  const rows = setRows(set => '<label class="pick">Squats' + tickHtml('m-sq' + set, 'Set ' + set + ' squats') + '</label>'
+    + '<label class="pick">Push-ups' + tickHtml('m-pu' + set, 'Set ' + set + ' push-ups') + '</label>');
+  const body = exerciseHtml(drawing, numbers.squats + ' squats') + exerciseHtml(pushUp(), numbers.pushUps + ' push-ups') + rows;
+  return stepShell({ title: 'Squats and push-ups', note: '3 sets, back to back' }, 2, drawing, body);
+}
+
+function plankPart(numbers) {
+  const drawing = plank();
+  const rows = setRows(set => timerButtonHtml('plank' + set) + tickHtml('m-pl' + set, 'Plank set ' + set));
+  const body = exerciseHtml(drawing, numbers.plankSeconds + ' sec') + rows;
+  return stepShell({ title: 'Plank', note: '3 sets of ' + numbers.plankSeconds + ' sec' }, 3, drawing, body);
+}
+
+function setWorkoutTimers(numbers) {
+  const minutes = numbers.kneeMinutes;
+  const seconds = numbers.plankSeconds;
+  Object.assign(TIMERS.highKnees, { seconds: minutes * 60, label: minutes + ' min', spoken: minutes + ' minutes' });
+  for (const id of ['plank1', 'plank2', 'plank3']) {
+    Object.assign(TIMERS[id], { seconds: seconds, label: seconds + ' sec', spoken: seconds + ' seconds' });
+  }
+}
+
+function restText(now) {
+  const next = nextWorkoutDay(plan.days, now);
+  return next ? 'Next workout: ' + DAY_NAMES[next.getDay()] : 'No workout days set.';
+}
+
+function renderMove() {
+  const now = new Date();
+  const number = workoutWeek(plan.start, now);
+  const numbers = workoutNumbers(number);
+  const training = plan.days[now.getDay()];
+  setWorkoutTimers(numbers);
+  byId('move-date').textContent = longDate(now);
+  byId('move-title').textContent = 'Week ' + number;
+  byId('discipline').hidden = number <= 5;
+  byId('rest').hidden = training;
+  byId('rest-next').textContent = restText(now);
+  byId('move-next').hidden = !training;
+  byId('tab-move').classList.toggle('resting', !training);
+  byId('move-steps').innerHTML = kneesPart(numbers) + strengthPart(numbers)
+    + '<div class="last-part">' + plankPart(numbers)
+    + '<p class="small safety">Stop if you feel pain, dizzy or short of breath in a way that worries you.</p></div>';
+  showSteps(byId('move-steps'), training);
+  updateNext(byId('move-steps'), byId('move-next'));
+}
+
+function renderWorkoutLine() {
+  const now = new Date();
+  const button = byId('workout-line');
+  const done = byId('move-steps').querySelector('input:not(:checked)') === null;
+  button.hidden = !plan.days[now.getDay()];
+  button.textContent = done ? 'Workout done' : 'Workout today, week ' + workoutWeek(plan.start, now);
+}
+
+function openWorkout() {
+  showTab('move');
+  byId('move-title').focus({ preventScroll: true });
 }
 
 function renderTonight(now) {
@@ -586,7 +756,7 @@ function renderTonight(now) {
 function renderCook() {
   const now = new Date();
   const type = todayType();
-  byId('date').textContent = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  byId('date').textContent = longDate(now);
   byId('title').textContent = type === 'egg' ? 'Egg bowl' : 'Chicken bowl';
   byId('hero').innerHTML = heroBowl(type);
   byId('type-chicken').setAttribute('aria-pressed', type === 'chicken');
@@ -599,11 +769,9 @@ function renderCook() {
   byId('ingredients').innerHTML = rows;
 
   byId('steps').innerHTML = stepsFor(type).map((step, index) => stepHtml(step, index + 1)).join('');
-  for (const step of byId('steps').querySelectorAll('.step')) {
-    markDone(step);
-    step.open = !step.classList.contains('done');
-  }
-  updateNext();
+  showSteps(byId('steps'), true);
+  updateNext(byId('steps'), byId('next'));
+  renderWorkoutLine();
   renderTonight(now);
 }
 
@@ -647,6 +815,14 @@ function buildWeek() {
     item.appendChild(button);
     byId('week-list').appendChild(item);
   }
+  for (let day = 0; day < 7; day += 1) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = DAY_NAMES[day][0];
+    button.setAttribute('aria-label', DAY_NAMES[day]);
+    button.addEventListener('click', () => toggleWorkoutDay(day));
+    byId('workout-days').appendChild(button);
+  }
 }
 
 function renderWeek() {
@@ -655,11 +831,41 @@ function renderWeek() {
   for (let day = 0; day < 7; day += 1) {
     const label = week[day] === 'egg' ? 'Egg' : 'Chicken';
     const name = DAY_NAMES[day] + (day === today ? ' (today)' : '');
-    buttons[day].innerHTML = weekBowl(week[day]) + '<span class="day">' + name + '<span class="sr">: </span></span><span class="kind">' + label + '</span>';
+    const mark = plan.days[day] ? '<span class="sr">, </span><span class="mark">Workout</span>' : '';
+    buttons[day].innerHTML = weekBowl(week[day]) + '<span class="day">' + name + mark + '<span class="sr">: </span></span><span class="kind">' + label + '</span>';
     if (day === today) buttons[day].setAttribute('aria-current', 'date');
     else buttons[day].removeAttribute('aria-current');
   }
   byId('week-warning').hidden = isBalanced(week);
+  renderPlan();
+}
+
+function renderPlan() {
+  const number = workoutWeek(plan.start, new Date());
+  byId('workout-days').querySelectorAll('button').forEach((button, day) => button.setAttribute('aria-pressed', plan.days[day]));
+  byId('days-warning').hidden = plan.days.filter(Boolean).length === 3;
+  byId('plan-week').textContent = 'Workout week ' + number;
+  byId('week-down').disabled = number === 1;
+}
+
+function savePlan() {
+  save('bowl.plan', plan);
+  renderMove();
+  renderWorkoutLine();
+  renderWeek();
+}
+
+function toggleWorkoutDay(day) {
+  plan.days[day] = !plan.days[day];
+  savePlan();
+}
+
+function changeWeek(change) {
+  const start = dateFromKey(plan.start);
+  start.setDate(start.getDate() - change * 7);
+  plan.start = dateKey(start);
+  savePlan();
+  if (byId('week-down').disabled) byId('week-up').focus();
 }
 
 function swapDay(day) {
@@ -675,9 +881,12 @@ function swapDay(day) {
 
 function checkDay() {
   const today = dateKey(new Date());
-  if (cook.date === today) return false;
+  if (cook.date === today && move.date === today) return false;
   cook = cookStateForDay(cook, today);
+  move = moveStateForDay(move, today);
   save('bowl.cook', cook);
+  save('bowl.move', move);
+  renderMove();
   renderCook();
   renderWeek();
   return true;
@@ -691,7 +900,7 @@ function setType(type) {
 }
 
 function showTab(name) {
-  for (const tab of ['cook', 'shop', 'week']) {
+  for (const tab of ['cook', 'move', 'shop', 'week']) {
     byId('tab-' + tab).hidden = tab !== name;
     byId('show-' + tab).setAttribute('aria-pressed', tab === name);
   }
@@ -789,7 +998,7 @@ function updateTimers() {
 
 function startTimer(id) {
   unlockAudio();
-  const end = Date.now() + TIMERS[id].minutes * 60000;
+  const end = Date.now() + (TIMERS[id].seconds || TIMERS[id].minutes * 60) * 1000;
   timers = timers.filter(timer => timer.id !== id);
   timers.push({ id: id, end: end, announced: false });
   save('bowl.timers', timers);
@@ -810,10 +1019,11 @@ function removeTimer(id) {
 function focusAfterRemove(id) {
   const next = byId('timer-bar').querySelector('button');
   const start = document.querySelector('[data-timer="' + id + '"]');
-  if (next) {
-    next.focus();
-  } else if (start && !byId('tab-cook').hidden && start.closest('details').open) {
+  const reachable = start && !start.closest('section').hidden && start.closest('details').open;
+  if (reachable && (!next || !byId('tab-move').hidden)) {
     start.focus({ preventScroll: true });
+  } else if (next) {
+    next.focus();
   } else {
     document.querySelector('nav [aria-pressed="true"]').focus();
   }
@@ -850,7 +1060,23 @@ byId('steps').addEventListener('change', event => {
   cook.ticks[id] = checked;
   save('bowl.cook', cook);
   markDone(event.target.closest('details'));
-  updateNext();
+  updateNext(byId('steps'), byId('next'));
+});
+
+byId('move-steps').addEventListener('change', event => {
+  const id = event.target.dataset.id;
+  const checked = event.target.checked;
+  if (checkDay()) return;
+  move.ticks[id] = checked;
+  save('bowl.move', move);
+  markDone(event.target.closest('details'));
+  updateNext(byId('move-steps'), byId('move-next'));
+  renderWorkoutLine();
+});
+
+byId('move-steps').addEventListener('click', event => {
+  const timer = event.target.closest('[data-timer]');
+  if (timer) startTimer(timer.dataset.timer);
 });
 
 byId('steps').addEventListener('click', event => {
@@ -871,7 +1097,12 @@ byId('home-list').addEventListener('change', event => {
   save('bowl.home', homeTicks);
 });
 
-byId('next').addEventListener('click', jumpToNext);
+byId('next').addEventListener('click', () => jumpToNext(byId('steps')));
+byId('move-next').addEventListener('click', () => jumpToNext(byId('move-steps')));
+byId('workout-line').addEventListener('click', openWorkout);
+byId('show-move').addEventListener('click', () => showTab('move'));
+byId('week-down').addEventListener('click', () => changeWeek(-1));
+byId('week-up').addEventListener('click', () => changeWeek(1));
 byId('type-chicken').addEventListener('click', () => setType('chicken'));
 byId('type-egg').addEventListener('click', () => setType('egg'));
 byId('show-cook').addEventListener('click', () => showTab('cook'));
@@ -895,6 +1126,7 @@ window.addEventListener('pageshow', everySecond);
 
 new ResizeObserver(makeRoomForBottom).observe(byId('bottom'));
 buildWeek();
+renderMove();
 renderCook();
 renderShop();
 renderWeek();
