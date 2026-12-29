@@ -1,4 +1,4 @@
-// Line drawings for the Bowl guide, built as SVG strings: food, pots, bowls and shopping packs seen on the counter. A fixed seed per drawing keeps every picture the same on each visit.
+// Line drawings for the Daily page, built as SVG strings: food, pots, bowls and shopping packs seen on the counter, and a side-view figure doing the exercises. A fixed seed per drawing keeps every picture the same on each visit.
 
 function seeded(seed) {
   let state = seed;
@@ -515,4 +515,180 @@ function shopPack(id) {
   if (id === 'broccoli') return svg(100, 100, 'Bag of broccoli with a plum label', broccoliBag(random));
   if (id === 'walnuts') return svg(100, 100, 'Blue pouch of walnuts', walnutPouch());
   return svg(88, 88, 'Apple and banana', fruitPair());
+}
+
+const BODY = { torso: 55, neck: 20.5, thigh: 48, shin: 45, upper: 33, fore: 29, hand: 11 };
+const FLOOR = 210;
+const SKIN = '#c58a63';
+const SKIN_FAR = '#aa7452';
+const SHIRT = '#7fa8a2';
+const SHIRT_FAR = '#678d88';
+const SHORTS = '#59607a';
+const SHORTS_FAR = '#474d63';
+
+function toward(p, angle, length) {
+  return [p[0] + Math.cos(angle * Math.PI / 180) * length, p[1] + Math.sin(angle * Math.PI / 180) * length];
+}
+
+function between(a, b, part) {
+  return [a[0] + (b[0] - a[0]) * part, a[1] + (b[1] - a[1]) * part];
+}
+
+function capsule([a, r1, b, r2], inset) {
+  const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+  const spread = Math.acos((r1 - r2) / Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const points = [];
+  for (let i = 0; i <= 24; i += 1) points.push(toward(b, (angle - spread + 2 * spread * i / 24) * 180 / Math.PI, r2 - inset));
+  for (let i = 0; i <= 32; i += 1) points.push(toward(a, (angle + spread + (2 * Math.PI - 2 * spread) * i / 32) * 180 / Math.PI, r1 - inset));
+  return 'M' + points.map(p => num(p[0]) + ' ' + num(p[1])).join('L') + 'Z';
+}
+
+function limb(pieces, colour) {
+  const lined = pieces.map(piece => path(capsule(piece, 0), 'fill="#fff"')).join('');
+  const white = pieces.map(piece => path(capsule(piece, 0), flat('#fff'))).join('');
+  const tint = pieces.map(piece => path(capsule(piece, 0.15), flat(colour) + ' transform="translate(.25 .25)"')).join('');
+  return '<g stroke-width="4">' + lined + '</g>' + white + tint;
+}
+
+function trainer(ankle, angle) {
+  const d = 'M-5-5C-9-3-10 6-6 9L15 9C22 9 23 3 16 2C11 1 8-1 5-5Q0-2-5-5Z';
+  const sole = path('M-7 5.500L19 5.500', 'class="fine" style="stroke:#cf4436;stroke-width:2.500"');
+  return group(num(ankle[0]), num(ankle[1]), angle, 1, shape(d, '#e9ebee', 1.5) + sole + path(d));
+}
+
+function head(centre, angle) {
+  const skull = 'M-12-2C-12-19 12-19 12-4C12-1 14 2 12 4C12 10 9 14 4 14C0 14-3 12-4 9C-9 8-12 4-12-2Z';
+  const hair = 'M-10 7C-16-5-11-17 1-16C9-16 14-10 12-6C8-8 3-7 2-3C1 0-1 0-2-2C-5-3-6 1-5 5Z';
+  return group(num(centre[0]), num(centre[1]), angle, 0.9, shape(skull, SKIN, 1.2) + path(hair, flat('#2d2622')) + path('M-3 1q-3-3-4 0t3 5', 'class="fine"'));
+}
+
+function leg(joints, foot, colour) {
+  const [hip, knee, ankle] = joints;
+  const length = Math.hypot(ankle[0] - knee[0], ankle[1] - knee[1]);
+  const back = [-(ankle[1] - knee[1]) / length, (ankle[0] - knee[0]) / length];
+  const calf = [[0.3, 6.9, 1.1], [0.64, 5, 0.6]].map(([part, radius, bulge]) => {
+    const p = between(knee, ankle, part);
+    return [[p[0] + back[0] * bulge, p[1] + back[1] * bulge], radius];
+  });
+  const points = [[knee, 6.6]].concat(calf, [[ankle, 3.8]]);
+  const shin = points.slice(1).map((end, i) => points[i].concat(end));
+  return limb([[hip, 11.5, knee, 6.6]].concat(shin), colour) + trainer(ankle, foot);
+}
+
+function arm(joints, colour, sleeve, folded) {
+  const [shoulder, elbow, wrist, tip] = joints;
+  const upper = [[shoulder, 7.2, elbow, 4.8]];
+  const angle = Math.atan2(tip[1] - wrist[1], tip[0] - wrist[0]) * 180 / Math.PI;
+  const lower = [[elbow, 4.8, between(elbow, wrist, 0.3), 5.3], [between(elbow, wrist, 0.3), 5.3, wrist, 3.2], [wrist, 3.2, tip, 2.6], [wrist, 3, toward(wrist, angle - 36, 7), 1.5]];
+  const skin = (folded ? limb(upper, colour) + limb(lower, colour) : limb(upper.concat(lower), colour));
+  const cuff = limb([[shoulder, 8, between(shoulder, elbow, 0.5), 6.2]], sleeve);
+  const join = sleeve === SHIRT ? circle(shoulder[0], shoulder[1], 9.6, flat(sleeve)) : '';
+  return skin + cuff + join;
+}
+
+function person(pose) {
+  const { hip, shoulder } = pose;
+  const up = [(shoulder[0] - hip[0]) / BODY.torso, (shoulder[1] - hip[1]) / BODY.torso];
+  const front = (p, amount) => [p[0] - up[1] * amount, p[1] + up[0] * amount];
+  const neckAngle = pose.neck * Math.PI / 180;
+  const skull = [shoulder[0] + Math.cos(neckAngle) * BODY.neck, shoulder[1] + Math.sin(neckAngle) * BODY.neck];
+  const chest = front(between(shoulder, hip, 0.2), 1.5);
+  const waist = front(between(shoulder, hip, 0.68), 0);
+  const seat = front(hip, -1.5);
+  const thighOf = joints => [hip, 12.8, between(hip, joints[1], 0.6), 9.6];
+  return arm(pose.farArm, SKIN_FAR, SHIRT_FAR, pose.folded)
+    + leg(pose.farLeg, pose.farFoot, SKIN_FAR)
+    + limb([thighOf(pose.farLeg)], SHORTS_FAR)
+    + leg(pose.nearLeg, pose.nearFoot, SKIN)
+    + limb([[waist, 11, seat, 13.2], thighOf(pose.nearLeg)], SHORTS)
+    + path(capsule([front(shoulder, 1), 7, between(shoulder, skull, 0.85), 6.6], 0), 'fill="' + SKIN + '"')
+    + limb([[front(shoulder, -0.5), 10.5, chest, 13.8], [chest, 13.8, waist, 10.8], [waist, 10.8, front(between(shoulder, hip, 0.8), 0), 11.6]], SHIRT)
+    + head(skull, pose.head)
+    + arm(pose.nearArm, SKIN, pose.sleeve || SHIRT, pose.folded);
+}
+
+function legFrom(hip, thigh, shin) {
+  const knee = toward(hip, thigh, BODY.thigh);
+  return [hip, knee, toward(knee, shin, BODY.shin)];
+}
+
+function armFrom(shoulder, upper, fore, hand) {
+  const elbow = toward(shoulder, upper, BODY.upper);
+  const wrist = toward(elbow, fore, BODY.fore);
+  return [shoulder, elbow, wrist, toward(wrist, hand, BODY.hand)];
+}
+
+function shifted(joints, x, y) {
+  return joints.map(p => [p[0] + x, p[1] + y]);
+}
+
+function figure(label, left, top, width, body) {
+  const floor = path('M' + (left + 8) + ' ' + (FLOOR + 1) + 'q' + num(width / 2) + ' 1.500 ' + (width - 16) + ' 0');
+  return svg(width, FLOOR + 6 - top, label, group(-left, -top, 0, 1, floor + body));
+}
+
+function highKnees() {
+  const hip = [100, FLOOR - 108];
+  const shoulder = toward(hip, -86, BODY.torso);
+  return figure('A person running on the spot with one knee raised to hip height', 38, 2, 150, person({
+    hip: hip, shoulder: shoulder, neck: -86, head: 0,
+    farLeg: legFrom(hip, 93, 95), farFoot: 34,
+    nearLeg: legFrom(hip, -2, 97), nearFoot: 28,
+    farArm: armFrom(shoulder, 58, -36, -38),
+    nearArm: armFrom(shoulder, 122, 34, 30)
+  }));
+}
+
+function squat() {
+  const ankle = [112, FLOOR - 9];
+  const knee = toward(ankle, -64, BODY.shin);
+  const hip = toward(knee, 182, BODY.thigh);
+  const shoulder = toward(hip, -53, BODY.torso);
+  const nearLeg = [hip, knee, ankle];
+  const nearArm = armFrom(between(shoulder, hip, 0.14), 3, -2, -2);
+  return figure('A person at the bottom of a squat with arms held forward', 48, 56, 150, person({
+    hip: hip, shoulder: shoulder, neck: -70, head: 4,
+    farLeg: [hip, [knee[0] + 8, knee[1] - 1], [ankle[0] + 9, ankle[1]]], farFoot: 0,
+    nearLeg: nearLeg, nearFoot: 0,
+    farArm: shifted(nearArm, 4, -6),
+    nearArm: nearArm
+  }));
+}
+
+function proneLine(shoulderHeight) {
+  const ankle = [50, FLOOR - 21];
+  const length = BODY.thigh + BODY.shin + BODY.torso;
+  const tilt = -Math.asin((ankle[1] - (FLOOR - shoulderHeight)) / length) * 180 / Math.PI;
+  const knee = toward(ankle, tilt, BODY.shin);
+  const hip = toward(knee, tilt, BODY.thigh);
+  return { tilt: tilt, hip: hip, shoulder: toward(hip, tilt, BODY.torso), leg: [hip, knee, ankle] };
+}
+
+function prone(line, farArm, nearArm, sleeve) {
+  const farLeg = [line.hip].concat(shifted([line.leg[1]], -7, -4), shifted([line.leg[2]], -7, 0));
+  return person({
+    hip: line.hip, shoulder: line.shoulder, neck: line.tilt + 3, head: 82,
+    farLeg: farLeg, farFoot: 80, nearLeg: line.leg, nearFoot: 80,
+    farArm: farArm, nearArm: nearArm, sleeve: sleeve, folded: true
+  });
+}
+
+function pushUp() {
+  const line = proneLine(36);
+  const shoulder = line.shoulder;
+  const wrist = [shoulder[0], FLOOR - 2.8];
+  const elbow = [shoulder[0] - 18, FLOOR - 29];
+  const nearArm = [shoulder, elbow, wrist, [wrist[0] + 11, FLOOR - 2.2]];
+  const farArm = [shoulder].concat(shifted([elbow], 11, -3), shifted(nearArm.slice(2), 11, 0));
+  return figure('A person in a lowered push-up, body in one straight line', 28, 130, 240, prone(line, farArm, nearArm, SHIRT_FAR));
+}
+
+function plank() {
+  const line = proneLine(41);
+  const shoulder = line.shoulder;
+  const elbow = [shoulder[0], FLOOR - 4.4];
+  const wrist = [elbow[0] + BODY.fore, FLOOR - 2.8];
+  const nearArm = [shoulder, elbow, wrist, [wrist[0] + 11, FLOOR - 2.2]];
+  const farArm = [shoulder].concat(shifted([elbow], 8, -2), shifted(nearArm.slice(2), 8, 0));
+  return figure('A person holding a plank on the forearms, body in one straight line', 28, 122, 252, prone(line, farArm, nearArm));
 }

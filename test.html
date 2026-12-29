@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bowl guide tests</title>
+<title>Daily tests</title>
 <link rel="icon" href="icon.png">
 </head>
 <body>
@@ -53,6 +53,47 @@ check('U7 into spring change', dateKey(nextDay(new Date(2027, 2, 13, 23, 30))), 
 check('U7 out of spring change', dateKey(nextDay(new Date(2027, 2, 14, 0, 30))), '2027-03-15');
 check('U7 into autumn change', dateKey(nextDay(new Date(2027, 10, 6, 23, 30))), '2027-11-07');
 check('U7 out of autumn change', dateKey(nextDay(new Date(2027, 10, 7, 0, 30))), '2027-11-08');
+
+check('U8 default plan', DEFAULT_PLAN, { start: '2026-12-21', days: [false, false, true, false, true, false, true] });
+
+check('U9 week 1', workoutNumbers(1), { kneeMinutes: 10, squats: 12, pushUps: 8, plankSeconds: 20 });
+check('U9 week 2', workoutNumbers(2), { kneeMinutes: 11, squats: 14, pushUps: 9, plankSeconds: 25 });
+check('U9 week 4', workoutNumbers(4), { kneeMinutes: 13, squats: 18, pushUps: 11, plankSeconds: 35 });
+for (const week of [5, 6, 11, 30]) {
+  check('U9 week ' + week + ' stays at the week 5 numbers', workoutNumbers(week), { kneeMinutes: 14, squats: 20, pushUps: 12, plankSeconds: 40 });
+}
+
+const weekOn = (year, month, day, hour) => workoutWeek(DEFAULT_PLAN.start, new Date(year, month, day, hour === undefined ? 12 : hour, 30));
+check('U10 Dec 27 is week 1', weekOn(2026, 11, 27, 23), 1);
+check('U10 Dec 28 is week 2', weekOn(2026, 11, 28, 0), 2);
+check('U10 Jan 3 late evening is week 2', weekOn(2027, 0, 3, 23), 2);
+check('U10 Jan 4 is week 3', weekOn(2027, 0, 4, 0), 3);
+check('U10 Sunday before the spring change', weekOn(2027, 2, 14, 23), 12);
+check('U10 Monday after the spring change', weekOn(2027, 2, 15, 0), 13);
+check('U10 Sunday of the autumn change', weekOn(2027, 10, 7, 23), 46);
+check('U10 Monday after the autumn change', weekOn(2027, 10, 8, 0), 47);
+check('U10 day before the start', weekOn(2026, 11, 20), 1);
+check('U10 long before the start', weekOn(2025, 0, 1), 1);
+
+const nextOn = (year, month, day) => {
+  const next = nextWorkoutDay(DEFAULT_PLAN.days, new Date(year, month, day, 23, 30));
+  return next && dateKey(next);
+};
+check('U11 Tuesday to Thursday', nextOn(2026, 11, 29), '2026-12-31');
+check('U11 Saturday over the week end', nextOn(2027, 0, 9), '2027-01-12');
+check('U11 over the year end', nextOn(2026, 11, 31), '2027-01-02');
+check('U11 only day is today, a week later', dateKey(nextWorkoutDay([false, false, true, false, false, false, false], new Date(2026, 11, 29))), '2027-01-05');
+check('U11 no days', nextWorkoutDay([false, false, false, false, false, false, false], new Date(2026, 11, 29)), null);
+
+check('U12 Monday start', isStartDate('2026-12-21'), true);
+check('U12 not a Monday', isStartDate('2026-12-22'), false);
+check('U12 not a real date', isStartDate('2027-02-29'), false);
+check('U12 not a string', isStartDate(20261221), false);
+check('U12 junk', isStartDate('soon'), false);
+
+const moved = { date: '2026-12-29', ticks: { 'm-knees': true } };
+check('U13 same date keeps workout ticks', moveStateForDay(moved, '2026-12-29'), moved);
+check('U13 new date clears workout ticks', moveStateForDay(moved, '2026-12-30'), { date: '2026-12-30', ticks: {} });
 
 document.getElementById('total').textContent = passed + ' passed, ' + failed + ' failed';
 </script>
