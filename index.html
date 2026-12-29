@@ -5,7 +5,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#11140f" media="(prefers-color-scheme: dark)">
 <title>Bowl guide</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <style>
 :root {
   --bg: #ffffff;
@@ -40,7 +44,9 @@ body {
 main { max-width: 36rem; margin: 0 auto; padding: 0 16px; }
 h1 { font-size: 1.6rem; color: var(--green); margin: 16px 0 8px; }
 h2 { font-size: 1.3rem; margin: 28px 0 8px; border-bottom: 3px solid var(--yolk); padding-bottom: 4px; }
-h3 { font-size: 1.1rem; margin: 0; }
+details { margin-top: 16px; }
+summary { font-size: 1.2rem; line-height: 1.3; min-height: 44px; cursor: pointer; }
+summary h2 { display: inline-block; width: calc(100% - 1.3em); vertical-align: top; margin: 0; font-size: 1em; }
 a { color: var(--green); display: inline-block; padding: 9px 0; min-height: 44px; }
 button {
   font: inherit;
@@ -61,11 +67,14 @@ ul { list-style: none; margin: 0; padding: 0; }
 .item { border-bottom: 1px solid var(--line); padding: 8px 0; }
 .item .tick span { font-weight: 700; }
 .item p, .item a { margin: 0 0 0 40px; }
+.item .product { padding: 9px 0; min-height: 44px; }
 .timer-button { margin: 0 0 8px 40px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row button { flex: 1; }
 table { width: 100%; border-collapse: collapse; margin-top: 8px; }
 th, td { text-align: left; vertical-align: top; padding: 6px 8px 6px 0; border-bottom: 1px solid var(--line); }
+#tab-cook th + th, #tab-cook td + td { white-space: nowrap; }
+#tab-cook td span { white-space: normal; }
 .box { border: 3px solid var(--yolk); border-radius: 8px; padding: 0 12px 4px; margin-top: 24px; }
 .warning { background: var(--yolk); color: var(--on-yolk); padding: 10px 12px; border-radius: 8px; }
 #week-list button { width: 100%; margin-bottom: 8px; text-align: left; }
@@ -102,11 +111,13 @@ nav button { flex: 1; }
       <button type="button" id="type-chicken">Chicken</button>
       <button type="button" id="type-egg">Egg</button>
     </div>
-    <h2>Ingredients for the day</h2>
-    <table>
-      <thead><tr><th scope="col">Ingredient</th><th scope="col">Total</th><th scope="col">Per meal</th></tr></thead>
-      <tbody id="ingredients"></tbody>
-    </table>
+    <details id="ingredients-box" open>
+      <summary><h2>Ingredients for the day</h2></summary>
+      <table>
+        <thead><tr><th scope="col">Ingredient</th><th scope="col">Total</th><th scope="col">Per meal</th></tr></thead>
+        <tbody id="ingredients"></tbody>
+      </table>
+    </details>
     <div id="steps"></div>
     <div class="box">
       <h2>Tonight</h2>
@@ -292,7 +303,7 @@ function ingredientRows(type) {
     ['Frozen broccoli', '4 cups', '2 cups'],
     ['Water for the microwave', '2 tbsp', '1 tbsp'],
     ['Olive oil', '2 tsp', '1 tsp'],
-    ['Walnuts', '¼ cup (about 1 oz)', '2 tbsp'],
+    ['Walnuts', '<span>¼&nbsp;cup (about&nbsp;1&nbsp;oz)</span>', '2 tbsp'],
     ['Fruit', '1 piece', '½ piece']
   ];
 }
@@ -379,6 +390,10 @@ function stepsFor(type) {
   ];
 }
 
+function markDone(step) {
+  step.querySelector('summary span').hidden = step.querySelector('input:not(:checked)') !== null;
+}
+
 function renderCook() {
   const now = new Date();
   const type = todayType();
@@ -394,14 +409,19 @@ function renderCook() {
 
   let steps = '';
   for (const step of stepsFor(type)) {
-    steps += '<h2>' + step.title + '</h2><ul>';
+    steps += '<details><summary><h2>' + step.title + '<span hidden> · Done</span></h2></summary><ul>';
     for (const line of step.lines) {
       const id = line[0];
       steps += '<li>' + tickHtml(id, line[1], cook.ticks[id]) + timerButtonHtml(line[2]) + '</li>';
     }
-    steps += '</ul>';
+    steps += '</ul></details>';
   }
   byId('steps').innerHTML = steps;
+  for (const step of byId('steps').querySelectorAll('details')) {
+    markDone(step);
+    step.open = step.querySelector('summary span').hidden;
+  }
+  byId('ingredients-box').open = byId('steps').querySelector('details').open;
 
   byId('tonight').textContent = dayType(week, nextDay(now)) === 'chicken'
     ? 'Tomorrow is a chicken day. Move one 8 oz bag of frozen chicken to the fridge to thaw (if it is frozen).'
@@ -415,7 +435,7 @@ function renderShop() {
     if (item.url) {
       items += '<a href="' + item.url + '" target="_blank" rel="noopener">' + item.product + '</a>';
     } else {
-      items += '<p>' + item.product + '</p>';
+      items += '<p class="product">' + item.product + '</p>';
     }
     items += '<p>' + item.detail + '</p></li>';
   }
@@ -605,7 +625,7 @@ function focusAfterRemove(id) {
   const start = document.querySelector('[data-timer="' + id + '"]');
   if (next) {
     next.focus();
-  } else if (start && !byId('tab-cook').hidden) {
+  } else if (start && !byId('tab-cook').hidden && start.closest('details').open) {
     start.focus({ preventScroll: true });
   } else {
     document.querySelector('nav [aria-pressed="true"]').focus();
@@ -629,6 +649,7 @@ byId('steps').addEventListener('change', event => {
   if (checkDay()) return;
   cook.ticks[id] = checked;
   save('bowl.cook', cook);
+  markDone(event.target.closest('details'));
 });
 
 byId('steps').addEventListener('click', event => {
